@@ -42,3 +42,5 @@ Tests that need a real server are skipped by default. To run them (they only rea
 set `TEST_RUNNER_SPYGLASS_SERVER` to its host name, without a port. To check playback
 through a login, set `TEST_RUNNER_SPYGLASS_SECURE_SERVER` to
 `https://user:password@host:8971`.
+
+The UI tests take no screenshots of the cameras unless `TEST_RUNNER_SPYGLASS_SCREENSHOTS` is set.

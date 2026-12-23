@@ -30,6 +30,12 @@ struct AboutView: View {
                     project.
                     """)
                     .foregroundStyle(.secondary)
+                } footer: {
+                    Text("Made with ❤️ by [Bright Harbour Ventures](https://brightharbour.ca/?ref=spyglass)")
+                        .font(.footnote)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                        .accessibilityIdentifier("about.credit")
                 }
             }
             .navigationTitle("About")

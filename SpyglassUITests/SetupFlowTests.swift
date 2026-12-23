@@ -154,6 +154,26 @@ final class SetupFlowTests: XCTestCase {
         try audit(app, "playback")
     }
 
+    func testAboutCreditsTheMaker() throws {
+        guard let host = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"] else {
+            throw XCTSkip("No server given")
+        }
+        let app = XCUIApplication()
+        connect(app, to: host)
+        app.buttons["Server"].firstMatch.tap()
+        app.buttons["About Spyglass"].tap()
+        let link = app.links["Bright Harbour Ventures"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        // Only the page itself, not the cameras behind it.
+        let picture = XCTAttachment(screenshot: app.collectionViews.firstMatch.screenshot())
+        picture.name = "c1-about"
+        picture.lifetime = .keepAlways
+        add(picture)
+        link.tap()
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+            .wait(for: .runningForeground, timeout: 10))
+    }
+
     /// Goes straight from one camera to another using the iPad sidebar.
     func testSidebar() throws {
         guard let host = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"] else {
@@ -224,7 +244,9 @@ final class SetupFlowTests: XCTestCase {
         )], timeout: 20)
     }
 
+    /// Off unless asked for, because these show whatever the real cameras can see.
     private func capture(_ name: String) {
+        guard ProcessInfo.processInfo.environment["SPYGLASS_SCREENSHOTS"] != nil else { return }
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
