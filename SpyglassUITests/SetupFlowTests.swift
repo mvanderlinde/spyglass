@@ -22,10 +22,14 @@ final class SetupFlowTests: XCTestCase {
         let tiles = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'camera.'"))
         XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20))
-        let loaded = expectation(
-            for: NSPredicate(format: "value == 'Snapshot'"), evaluatedWith: tiles.firstMatch
-        )
-        wait(for: [loaded], timeout: 20)
+        // Every camera on the wall should come to life.
+        let count = tiles.count
+        wait(for: (0 ..< count).map {
+            expectation(
+                for: NSPredicate(format: "value == 'Live'"),
+                evaluatedWith: tiles.element(boundBy: $0)
+            )
+        }, timeout: 40)
         capture("2-cameras")
 
         tiles.firstMatch.tap()
@@ -47,9 +51,33 @@ final class SetupFlowTests: XCTestCase {
         )], timeout: 10)
         XCTAssertEqual(app.buttons["live.sound"].label, "Turn Sound Off")
 
+        app.navigationBars.buttons.firstMatch.tap()
+        wait(for: [expectation(
+            for: NSPredicate(format: "value == 'Live'"), evaluatedWith: tiles.firstMatch
+        )], timeout: 20)
+
+        // Make a layout, which should still be selected after a restart.
+        app.buttons["wall.layouts"].tap()
+        app.buttons["New Layout"].tap()
+        let name = app.textFields["layout.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Test Wall")
+        capture("4-editor")
+        app.buttons["layout.save"].tap()
+        XCTAssertTrue(app.navigationBars["Test Wall"].waitForExistence(timeout: 5))
+
         app.terminate()
         app.launch()
         XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20), "Server wasn't remembered")
+        XCTAssertTrue(app.navigationBars["Test Wall"].exists, "Layout wasn't remembered")
+
+        app.buttons["wall.layouts"].tap()
+        app.buttons["Edit This Layout"].tap()
+        app.buttons["Delete Layout"].firstMatch.tap()
+        let confirm = app.buttons.matching(identifier: "Delete Layout")
+        (0 ..< confirm.count).map(confirm.element(boundBy:)).last { $0.isHittable }?.tap()
+        XCTAssertTrue(app.navigationBars["All Cameras"].waitForExistence(timeout: 5))
     }
 
     private func capture(_ name: String) {

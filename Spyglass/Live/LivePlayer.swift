@@ -46,6 +46,8 @@ final class LivePlayer {
     }
 
     let camera: Camera
+    /// The go2rtc stream to play, or nil if the camera only has snapshots.
+    let stream: String?
     private(set) var state = State.stopped
     var isMuted = true {
         didSet { if isMuted != oldValue { applyMute() } }
@@ -60,6 +62,7 @@ final class LivePlayer {
         }
     }
     var hasSound: Bool { timeline.hasAudio }
+    var canStart: Bool { task == nil && stream != nil }
 
     @ObservationIgnored let view = LiveVideoView()
     @ObservationIgnored private let client: FrigateClient
@@ -80,8 +83,9 @@ final class LivePlayer {
 
     private var video: AVSampleBufferVideoRenderer { view.displayLayer.sampleBufferRenderer }
 
-    init(camera: Camera, client: FrigateClient) {
+    init(camera: Camera, stream: String?, client: FrigateClient) {
         self.camera = camera
+        self.stream = stream
         self.client = client
         view.isUserInteractionEnabled = false
         // Live frames should start showing straight away, not wait for audio to fill up.
@@ -90,9 +94,9 @@ final class LivePlayer {
     }
 
     func start() {
-        guard task == nil, let stream = camera.liveStreams.first else { return }
+        guard task == nil, let stream else { return }
         state = .connecting
-        AudioSession.configure(audible: !isMuted)
+        AudioSession.configure(for: self, audible: !isMuted)
         defer { updateNowPlaying() }
         task = Task { [weak self] in
             var failures = 0
@@ -117,6 +121,13 @@ final class LivePlayer {
         audio?.flush()
         state = .stopped
         updateNowPlaying()
+    }
+
+    /// Picks sound back up after a phone call or alarm.
+    func resumeAfterInterruption() {
+        guard !isMuted, state != .stopped else { return }
+        stop()
+        start()
     }
 
     // MARK: - Playback
@@ -236,9 +247,9 @@ final class LivePlayer {
                 synchronizer.removeRenderer(audio, at: .invalid)
             }
             audio = nil
-            AudioSession.configure(audible: false)
+            AudioSession.configure(for: self, audible: false)
         } else {
-            AudioSession.configure(audible: true)
+            AudioSession.configure(for: self, audible: true)
             let renderer = AVSampleBufferAudioRenderer()
             renderer.audioTimePitchAlgorithm = .timeDomain
             renderer.allowedAudioSpatializationFormats = []
@@ -254,13 +265,35 @@ final class LivePlayer {
 ///
 /// This avoids the movie playback mode, whose sound processing is meant for films and
 /// seems to keep raising the volume of a quiet room.
+@MainActor
 enum AudioSession {
-    static func configure(audible: Bool) {
+    private static weak var audiblePlayer: LivePlayer?
+
+    /// Muted players start all the time on the wall, and mustn't undo the audible one's setup.
+    static func configure(for player: LivePlayer, audible: Bool) {
+        if audible {
+            audiblePlayer = player
+        } else if audiblePlayer === player {
+            audiblePlayer = nil
+        }
+        let audible = audiblePlayer != nil
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(
             .playback, mode: .default, options: audible ? [] : .mixWithOthers
         )
         try? session.setActive(true)
+    }
+
+    static func onInterruptionEnded(
+        _ action: @escaping @MainActor () -> Void
+    ) -> Task<Void, Never> {
+        Task {
+            let ended = NotificationCenter.default
+                .notifications(named: AVAudioSession.interruptionNotification)
+                .compactMap { $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt }
+                .filter { $0 == AVAudioSession.InterruptionType.ended.rawValue }
+            for await _ in ended { action() }
+        }
     }
 }
 

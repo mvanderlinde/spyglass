@@ -1,4 +1,3 @@
-import AVFoundation
 import Observation
 
 /// The camera being watched. It outlives the camera screen so picture-in-picture
@@ -13,21 +12,18 @@ final class LiveSession {
     @ObservationIgnored private var interruptions: Task<Void, Never>?
 
     init(camera: Camera, client: FrigateClient) {
-        player = LivePlayer(camera: camera, client: client)
+        player = LivePlayer(camera: camera, stream: camera.liveStreams.first, client: client)
         pictureInPicture = PictureInPicture(player: player)
         pictureInPicture.onStart = { [weak self] in self?.player.isAudioOnly = false }
         pictureInPicture.onStop = { [weak self] in self?.stopIfUnseen() }
-        interruptions = Task { [weak self] in
-            let ended = NotificationCenter.default
-                .notifications(named: AVAudioSession.interruptionNotification)
-                .compactMap { $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt }
-                .filter { $0 == AVAudioSession.InterruptionType.ended.rawValue }
-            for await _ in ended { self?.resumeAfterInterruption() }
+        interruptions = AudioSession.onInterruptionEnded { [weak self] in
+            self?.player.resumeAfterInterruption()
         }
     }
 
     func appeared() {
         isOnScreen = true
+        closePictureInPicture()
         player.start()
     }
 
@@ -49,7 +45,10 @@ final class LiveSession {
         isInBackground = false
         pendingStop?.cancel()
         player.isAudioOnly = false
-        if isOnScreen { player.start() }
+        if isOnScreen {
+            closePictureInPicture()
+            player.start()
+        }
     }
 
     func end() {
@@ -57,6 +56,11 @@ final class LiveSession {
         interruptions?.cancel()
         pictureInPicture.stop()
         stop()
+    }
+
+    /// The camera is on screen again, so a second copy would only be in the way.
+    private func closePictureInPicture() {
+        if pictureInPicture.isActive { pictureInPicture.stop() }
     }
 
     private func stopIfUnseen() {
@@ -76,12 +80,5 @@ final class LiveSession {
     private func stop() {
         player.stop()
         NowPlaying.clear(player)
-    }
-
-    /// Picks sound back up after a phone call or alarm.
-    private func resumeAfterInterruption() {
-        guard !player.isMuted, player.state != .stopped else { return }
-        player.stop()
-        player.start()
     }
 }

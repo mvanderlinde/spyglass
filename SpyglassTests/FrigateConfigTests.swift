@@ -21,8 +21,19 @@ struct FrigateConfigTests {
         """)
         #expect(result.map(\.displayName) == ["Front Door", "The Attic", "Garage"])
         #expect(result[0].liveStreams == ["front_door"])
+        #expect(result[0].wallStream == "front_door")
         #expect(result[0].aspectRatio == 640.0 / 480.0)
         #expect(result[1].aspectRatio == 16.0 / 9.0)
+    }
+
+    @Test func picksTheLighterStreamForTheWall() throws {
+        let result = try cameras("""
+        {"go2rtc": {"streams": {"yard": "a", "yard_sub": "b"}},
+         "cameras": {"yard": {"live": {"streams": {"Stream 1": "yard_sub", "Stream 2": "yard"}}}}}
+        """)
+        #expect(result[0].liveStreams == ["yard", "yard_sub"])
+        #expect(result[0].wallStream == "yard_sub")
+        #expect(!FrigateConfig.isLight("subway_entrance"))
     }
 
     @Test func worksWithoutGo2RTC() throws {

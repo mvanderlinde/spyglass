@@ -42,14 +42,8 @@ struct CameraView: View {
         .toolbarVisibility(showsControls ? .visible : .hidden, for: .navigationBar)
         .statusBarHidden(!showsControls)
         .persistentSystemOverlays(showsControls ? .automatic : .hidden)
-        .onAppear {
-            session.appeared()
-            UIApplication.shared.isIdleTimerDisabled = true
-        }
-        .onDisappear {
-            session.disappeared()
-            UIApplication.shared.isIdleTimerDisabled = false
-        }
+        .onAppear { session.appeared() }
+        .onDisappear { session.disappeared() }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background: session.enteredBackground()
@@ -115,7 +109,8 @@ struct CameraView: View {
     }
 }
 
-private struct VideoSurface: UIViewRepresentable {
+/// Shows a player's video.
+struct VideoSurface: UIViewRepresentable {
     let view: LiveVideoView
 
     /// The player's view moves between hosts, so each screen gets its own container.
