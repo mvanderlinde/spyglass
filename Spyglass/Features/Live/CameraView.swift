@@ -78,10 +78,10 @@ struct CameraView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                    .glassSurface(in: .rect(cornerRadius: 18))
             }
             if hasLiveVideo {
-                GlassEffectContainer(spacing: 16) {
+                GlassGroup(spacing: 16) {
                     HStack(spacing: 16) {
                         ControlButton(
                             title: player.isMuted ? "Turn Sound On" : "Turn Sound Off",
@@ -162,7 +162,7 @@ private struct ControlButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .glassSurface(in: .circle, interactive: true)
         .accessibilityLabel(title)
     }
 }

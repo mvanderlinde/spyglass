@@ -80,9 +80,9 @@ struct CamerasView: View {
                     Text(errorMessage)
                 } actions: {
                     Button("Try Again") { Task { await load() } }
-                        .buttonStyle(.glassProminent)
+                        .glassButton(prominent: true)
                     Button("Disconnect") { confirmsDisconnect = true }
-                        .buttonStyle(.glass)
+                        .glassButton()
                 }
             } else if hasLoaded {
                 ContentUnavailableView(

@@ -42,7 +42,7 @@ struct CameraTile: View {
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
+                .glassSurface(in: .capsule)
                 .padding(12)
             }
             .accessibilityElement(children: .ignore)

@@ -64,7 +64,7 @@ struct SetupView: View {
                 .font(.system(size: 40))
                 .foregroundStyle(.tint)
                 .frame(width: 96, height: 96)
-                .glassEffect(.regular, in: .circle)
+                .glassSurface(in: .circle)
                 .accessibilityHidden(true)
             Text("Spyglass")
                 .font(.largeTitle.bold())
@@ -107,7 +107,7 @@ struct SetupView: View {
         }
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .glassSurface(in: .rect(cornerRadius: 24))
     }
 
     private var connectButton: some View {
@@ -120,7 +120,7 @@ struct SetupView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
         }
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .controlSize(.large)
         .disabled(isConnecting || address.isEmpty)
         .accessibilityIdentifier("setup.connect")

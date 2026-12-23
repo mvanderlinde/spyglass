@@ -2,7 +2,7 @@
 
 An iPhone and iPad viewer for [Frigate](https://frigate.video) cameras on your own network.
 
-SwiftUI, Swift 6, iOS/iPadOS 26 or later. No third-party dependencies.
+SwiftUI, Swift 6, iOS/iPadOS 18 or later (Liquid Glass on 26). No third-party dependencies.
 
 ## Status
 
