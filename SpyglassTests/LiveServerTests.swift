@@ -28,6 +28,21 @@ struct LiveServerTests {
         }
     }
 
+    @Test func streamsLiveVideoAndAudio() async throws {
+        let client = try await connect(#require(liveHost))
+        let camera = try #require(try await client.cameras().first)
+        let stream = try #require(camera.liveStreams.first)
+        var video: [LivePacket] = [], audioCount = 0
+        let connection = try await LiveConnection.open(from: client, stream: stream)
+        for try await packet in connection.packets {
+            if packet.isVideo { video.append(packet) } else { audioCount += 1 }
+            if video.count >= 60 { break }
+        }
+        #expect(video.first?.isKeyframe == true)
+        #expect(audioCount > 0)
+        #expect(zip(video, video.dropFirst()).allSatisfy { $0.time < $1.time })
+    }
+
     /// Port 8971: refuse the unknown certificate, then accept it once pinned and ask for a login.
     @Test func securePortAsksForTrustThenLogin() async throws {
         let address = try #require(liveHost) + ":8971"

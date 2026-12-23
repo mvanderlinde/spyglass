@@ -4,6 +4,8 @@ import SwiftUI
 struct CameraTile: View {
     let camera: Camera
     let client: FrigateClient
+    /// Stops refreshing while another screen covers it.
+    var isPaused = false
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var image: UIImage?
@@ -46,9 +48,8 @@ struct CameraTile: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(camera.displayName)
             .accessibilityValue(isOffline ? "Offline" : (image == nil ? "Loading" : "Snapshot"))
-            .accessibilityIdentifier("camera.\(camera.id)")
-            .task(id: scenePhase) {
-                guard scenePhase == .active else { return }
+            .task(id: scenePhase == .active && !isPaused) {
+                guard scenePhase == .active, !isPaused else { return }
                 while !Task.isCancelled {
                     await refresh()
                     try? await Task.sleep(for: Self.refreshInterval)

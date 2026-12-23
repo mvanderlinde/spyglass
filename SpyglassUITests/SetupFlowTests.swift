@@ -28,6 +28,17 @@ final class SetupFlowTests: XCTestCase {
         wait(for: [loaded], timeout: 20)
         capture("2-cameras")
 
+        tiles.firstMatch.tap()
+        let video = app.descendants(matching: .any)["live.video"]
+        XCTAssertTrue(video.waitForExistence(timeout: 5))
+        let live = expectation(for: NSPredicate(format: "value == 'Live'"), evaluatedWith: video)
+        wait(for: [live], timeout: 15)
+        app.buttons["live.sound"].tap()
+        XCTAssertEqual(app.buttons["live.sound"].label, "Turn Sound Off")
+        Thread.sleep(forTimeInterval: 8)
+        XCTAssertEqual(video.value as? String, "Live", "Live video didn't keep playing")
+        capture("3-live")
+
         app.terminate()
         app.launch()
         XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20), "Server wasn't remembered")

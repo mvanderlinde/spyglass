@@ -8,6 +8,7 @@ enum FrigateError: LocalizedError, Equatable {
     case invalidCredentials
     case http(Int)
     case notFrigate
+    case cameraUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -27,6 +28,8 @@ enum FrigateError: LocalizedError, Equatable {
             "The server returned an error (\(status))."
         case .notFrigate:
             "Something answered at that address, but it doesn't look like Frigate."
+        case .cameraUnavailable:
+            "This camera isn't sending video."
         }
     }
 }
@@ -103,6 +106,32 @@ actor FrigateClient {
             data: data,
             isStale: response.value(forHTTPHeaderField: "X-Frigate-Offline") == "true"
         )
+    }
+
+    /// Opens the live view socket for a go2rtc stream.
+    func liveSocket(for stream: String) async throws -> URLSessionWebSocketTask {
+        // A refused socket doesn't say why, so check the server and log in first.
+        _ = try await version()
+
+        let url = server.baseURL.appending(path: "live/mse/api/ws")
+            .appending(queryItems: [URLQueryItem(name: "src", value: stream)])
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            throw FrigateError.notFrigate
+        }
+        parts.scheme = parts.scheme == "https" ? "wss" : "ws"
+        guard let socketURL = parts.url else { throw FrigateError.notFrigate }
+
+        var request = URLRequest(url: socketURL)
+        // Cookies are stored against the http(s) address, so they're added by hand.
+        request.httpShouldHandleCookies = false
+        let cookies = session.configuration.httpCookieStorage?.cookies(for: server.baseURL) ?? []
+        for (field, value) in HTTPCookie.requestHeaderFields(with: cookies) {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
+        let socket = session.webSocketTask(with: request)
+        socket.maximumMessageSize = 16 << 20
+        socket.resume()
+        return socket
     }
 
     // MARK: - Requests

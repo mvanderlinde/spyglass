@@ -8,16 +8,26 @@ struct CamerasView: View {
     @State private var hasLoaded = false
     @State private var errorMessage: String?
     @State private var confirmsDisconnect = false
+    @State private var path: [Camera] = []
+    @State private var session: LiveSession?
+    @Namespace private var transition
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 320), spacing: 16)],
                     spacing: 16
                 ) {
                     ForEach(cameras) { camera in
-                        CameraTile(camera: camera, client: client)
+                        Button { open(camera) } label: {
+                            CameraTile(
+                                camera: camera, client: client, isPaused: !path.isEmpty
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .matchedTransitionSource(id: camera.id, in: transition)
+                        .accessibilityIdentifier("camera.\(camera.id)")
                     }
                 }
                 .padding(.horizontal)
@@ -43,11 +53,20 @@ struct CamerasView: View {
                 isPresented: $confirmsDisconnect,
                 titleVisibility: .visible
             ) {
-                Button("Disconnect", role: .destructive) { model.disconnect() }
+                Button("Disconnect", role: .destructive) {
+                    session?.end()
+                    model.disconnect()
+                }
             } message: {
                 Text("The saved address and login will be removed from this device.")
             }
             .refreshable { await load() }
+            .navigationDestination(for: Camera.self) { camera in
+                if let session, session.player.camera == camera {
+                    CameraView(session: session, client: client)
+                        .navigationTransition(.zoom(sourceID: camera.id, in: transition))
+                }
+            }
         }
         .task(id: ObjectIdentifier(client)) { await load() }
     }
@@ -75,6 +94,17 @@ struct CamerasView: View {
                 ProgressView()
             }
         }
+    }
+
+    /// Reuses the current player if this camera is already in picture-in-picture.
+    private func open(_ camera: Camera) {
+        if session?.player.camera != camera {
+            session?.end()
+            let session = LiveSession(camera: camera, client: client)
+            session.pictureInPicture.onRestore = { if path.isEmpty { path = [camera] } }
+            self.session = session
+        }
+        if path.isEmpty { path = [camera] }
     }
 
     private func load() async {
