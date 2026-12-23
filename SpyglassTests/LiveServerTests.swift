@@ -8,15 +8,17 @@ private let liveHost = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"]
 
 @Suite(.enabled(if: liveHost != nil))
 struct LiveServerTests {
-    private func client(_ address: String, trusting fingerprint: String? = nil) throws -> FrigateClient {
+    private func connect(
+        _ address: String, trusting fingerprint: String? = nil
+    ) async throws -> FrigateClient {
         let url = try #require(FrigateServer.parseAddress(address))
-        return FrigateClient(
-            server: FrigateServer(baseURL: url, trustedFingerprint: fingerprint), password: nil
+        return try await FrigateClient.connect(
+            to: FrigateServer(baseURL: url, trustedFingerprint: fingerprint), password: nil
         )
     }
 
     @Test func loadsCamerasAndSnapshots() async throws {
-        let client = try client(#require(liveHost))
+        let client = try await connect(#require(liveHost))
         #expect(try await !client.version().isEmpty)
         let cameras = try await client.cameras()
         #expect(!cameras.isEmpty)
@@ -30,11 +32,11 @@ struct LiveServerTests {
     @Test func securePortAsksForTrustThenLogin() async throws {
         let address = try #require(liveHost) + ":8971"
         do {
-            _ = try await client(address).version()
+            _ = try await connect(address)
             Issue.record("Expected the server to refuse")
         } catch FrigateError.untrustedCertificate(let fingerprint) {
             await #expect(throws: FrigateError.loginRequired) {
-                try await client(address, trusting: fingerprint).version()
+                _ = try await connect(address, trusting: fingerprint)
             }
         } catch FrigateError.loginRequired {
             // The certificate is already trusted by the system.

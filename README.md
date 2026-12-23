@@ -6,7 +6,7 @@ SwiftUI, Swift 6, iOS/iPadOS 26 or later. No third-party dependencies.
 
 ## Status
 
-- [ ] **1. Foundation:** server setup, API client, camera list with snapshots
+- [x] **1. Foundation:** server setup, API client, camera list with snapshots
 - [ ] **2. Live player:** low-latency video with audio and picture-in-picture
 - [ ] **3. Live wall:** several live cameras at once, with saved layouts
 - [ ] **4. Playback:** timeline with preview scrubbing

@@ -24,9 +24,8 @@ final class AppModel {
 
     /// Checks the server answers as Frigate, then remembers it.
     func connect(to server: FrigateServer, password: String?) async throws {
-        let candidate = FrigateClient(server: server, password: password)
-        _ = try await candidate.version()
-        _ = try await candidate.cameras()
+        let candidate = try await FrigateClient.connect(to: server, password: password)
+        let server = candidate.server
 
         try passwords.set(password, for: Self.account(server))
         defaults.set(try JSONEncoder().encode(server), forKey: Self.serverKey)

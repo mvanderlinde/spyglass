@@ -3,7 +3,7 @@ import Security
 
 /// Keeps the Frigate password in this device's Keychain.
 struct PasswordStore: Sendable {
-    var service = "ca.vanderlinde.spyglass.password"
+    var service = "ca.brightharbour.spyglass.password"
 
     struct KeychainError: LocalizedError {
         let status: OSStatus

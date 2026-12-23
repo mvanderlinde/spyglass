@@ -33,6 +33,25 @@ struct FrigateServer: Codable, Equatable, Sendable {
         return parts.url
     }
 
+    /// Other spellings to try when a single-word host name can't be found.
+    ///
+    /// iOS often refuses to look up names like `frigate` even when the router knows them.
+    /// Bonjour (`frigate.local`) and a fully qualified name (`frigate.`) both get past that.
+    var alternatives: [FrigateServer] {
+        guard let host = baseURL.host(), !host.contains("."), !host.contains(":"),
+              host != "localhost",
+              let parts = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
+        else { return [] }
+        return [".local", "."].compactMap { suffix in
+            var parts = parts
+            parts.host = host + suffix
+            guard let url = parts.url else { return nil }
+            var server = self
+            server.baseURL = url
+            return server
+        }
+    }
+
     /// Short form for display, such as `frigate:5000`.
     var displayName: String {
         let host = baseURL.host() ?? baseURL.absoluteString

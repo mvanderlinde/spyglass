@@ -1,6 +1,7 @@
 import Foundation
 
 enum FrigateError: LocalizedError, Equatable {
+    case hostNotFound
     case unreachable(String)
     case untrustedCertificate(fingerprint: String)
     case loginRequired
@@ -10,6 +11,8 @@ enum FrigateError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
+        case .hostNotFound:
+            "Couldn't find a server with that name. Check the spelling, or use its IP address."
         case .unreachable(let reason):
             "Couldn't reach the server. \(reason)"
         case .untrustedCertificate:
@@ -56,6 +59,22 @@ actor FrigateClient {
     }
 
     deinit { session.finishTasksAndInvalidate() }
+
+    /// Returns a client once the server has answered as Frigate, trying other
+    /// spellings of a short host name if the first can't be found.
+    static func connect(to server: FrigateServer, password: String?) async throws -> FrigateClient {
+        for candidate in [server] + server.alternatives {
+            let client = FrigateClient(server: candidate, password: password)
+            do {
+                _ = try await client.version()
+                _ = try await client.cameras()
+                return client
+            } catch FrigateError.hostNotFound {
+                continue
+            }
+        }
+        throw FrigateError.hostNotFound
+    }
 
     func version() async throws -> String {
         let (data, _) = try await get("api/version")
@@ -115,6 +134,9 @@ actor FrigateClient {
             if Task.isCancelled { throw CancellationError() }
             if let fingerprint = trust.rejectedFingerprint {
                 throw FrigateError.untrustedCertificate(fingerprint: fingerprint)
+            }
+            if [.cannotFindHost, .dnsLookupFailed].contains(error.code) {
+                throw FrigateError.hostNotFound
             }
             throw FrigateError.unreachable(error.localizedDescription)
         }

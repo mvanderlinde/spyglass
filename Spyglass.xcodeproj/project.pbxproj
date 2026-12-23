@@ -112,7 +112,7 @@
 		D6858469D26DD1B356FBB893 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.brightharbour.spyglass;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Config/Info.plist;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -130,7 +130,7 @@
 		9FDD91F9EF6B78C9BAFE0CFF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.brightharbour.spyglass;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Config/Info.plist;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -148,7 +148,7 @@
 		60F5931F091AD1338205D1EA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.brightharbour.spyglass.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Spyglass.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Spyglass";
@@ -158,7 +158,7 @@
 		355B06AB4D7067EDF8B3EC0A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.brightharbour.spyglass.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Spyglass.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Spyglass";
@@ -168,7 +168,7 @@
 		37DB74A007A0FB8D36A6D55D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.brightharbour.spyglass.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = Spyglass;
 			};
@@ -177,7 +177,7 @@
 		D92DA45116A7A568E729F070 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.brightharbour.spyglass.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = Spyglass;
 			};
