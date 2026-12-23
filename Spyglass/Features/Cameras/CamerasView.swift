@@ -36,7 +36,7 @@ struct CamerasView: View {
                 .toolbar { toolbar }
                 .navigationDestination(for: Camera.self) { camera in
                     if let session, session.player.camera == camera {
-                        CameraView(session: session, client: client)
+                        CameraScreen(session: session, client: client)
                             .navigationTransition(.zoom(sourceID: camera.id, in: transition))
                     }
                 }

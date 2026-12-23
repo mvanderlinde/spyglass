@@ -9,7 +9,7 @@ SwiftUI, Swift 6, iOS/iPadOS 18 or later (Liquid Glass on 26). No third-party de
 - [x] **1. Foundation:** server setup, API client, camera list with snapshots
 - [x] **2. Live player:** low-latency video with audio and picture-in-picture
 - [x] **3. Live wall:** several live cameras at once, with saved layouts
-- [ ] **4. Playback:** timeline with preview scrubbing
+- [x] **4. Playback:** timeline with preview scrubbing
 - [ ] **5. Polish:** iPad layouts, accessibility, app icon
 
 ## Connecting
@@ -32,4 +32,6 @@ xcodebuild test -project Spyglass.xcodeproj -scheme Spyglass \
 ```
 
 Tests that need a real server are skipped by default. To run them (they only read),
-set `TEST_RUNNER_SPYGLASS_SERVER` to its host name, without a port.
+set `TEST_RUNNER_SPYGLASS_SERVER` to its host name, without a port. To check playback
+through a login, set `TEST_RUNNER_SPYGLASS_SECURE_SERVER` to
+`https://user:password@host:8971`.

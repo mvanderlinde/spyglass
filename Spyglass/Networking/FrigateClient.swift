@@ -1,4 +1,4 @@
-import Foundation
+import AVFoundation
 
 enum FrigateError: LocalizedError, Equatable {
     case hostNotFound
@@ -9,6 +9,7 @@ enum FrigateError: LocalizedError, Equatable {
     case http(Int)
     case notFrigate
     case cameraUnavailable
+    case recordingUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -30,6 +31,8 @@ enum FrigateError: LocalizedError, Equatable {
             "Something answered at that address, but it doesn't look like Frigate."
         case .cameraUnavailable:
             "This camera isn't sending video."
+        case .recordingUnavailable:
+            "This recording couldn't be played."
         }
     }
 }
@@ -47,6 +50,7 @@ actor FrigateClient {
     private let trust: CertificateTrust
     private let session: URLSession
     private var loginTask: Task<Void, any Error>?
+    private var relay: VideoRelay?
 
     init(
         server: FrigateServer,
@@ -132,6 +136,93 @@ actor FrigateClient {
         socket.maximumMessageSize = 16 << 20
         socket.resume()
         return socket
+    }
+
+    // MARK: - Recordings
+
+    /// Midnight at the start of each day with recordings, newest first.
+    func recordedDays(for camera: Camera) async throws -> [Date] {
+        let (data, _) = try await get("api/recordings/summary", query: [
+            URLQueryItem(name: "timezone", value: TimeZone.current.identifier),
+            URLQueryItem(name: "cameras", value: camera.id),
+        ])
+        let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+        return try decode([String: Bool].self, from: data)
+            .filter(\.value)
+            .compactMap { try? format.parse($0.key) }
+            .sorted(by: >)
+    }
+
+    func recordings(for camera: Camera, in range: Range<Double>) async throws -> [Recording] {
+        let (data, _) = try await get("api/\(camera.id)/recordings", query: Self.query(for: range))
+        return try decode([Recording].self, from: data)
+    }
+
+    func reviews(for camera: Camera, in range: Range<Double>) async throws -> [ReviewItem] {
+        let (data, _) = try await get(
+            "api/review",
+            query: Self.query(for: range) + [URLQueryItem(name: "cameras", value: camera.id)]
+        )
+        return try decode([ReviewItem].self, from: data)
+    }
+
+    func previewClips(for camera: Camera, in range: Range<Double>) async throws -> [PreviewClip] {
+        let (data, _) = try await get(Self.previewPath(for: camera, in: range))
+        return try decode([PreviewClip].self, from: data)
+    }
+
+    func previewFrames(for camera: Camera, in range: Range<Double>) async throws -> [String] {
+        let (data, _) = try await get(Self.previewPath(for: camera, in: range) + "/frames")
+        return try decode([String].self, from: data)
+    }
+
+    func previewFrame(named name: String) async throws -> Data {
+        try await get("api/preview/\(name)/thumbnail.webp").0
+    }
+
+    func file(at path: String) async throws -> Data {
+        try await get(path).0
+    }
+
+    /// Recorded video, ready for AVPlayer, which makes its own requests.
+    func recordedVideo(
+        for camera: Camera, from start: Double, to end: Double
+    ) async throws -> AVURLAsset {
+        let path = "vod/\(camera.id)/start/\(Int(start))/end/\(Int(end))/master.m3u8"
+        if server.trustedFingerprint != nil {
+            let relay = relay ?? VideoRelay { [weak self] path in
+                guard let self else { throw CancellationError() }
+                return try await file(at: path)
+            }
+            self.relay = relay
+            return AVURLAsset(url: try await relay.baseURL().appending(path: path))
+        }
+        // AVPlayer can't log in, so make sure there's a session for it to borrow.
+        _ = try await version()
+        let cookies = session.configuration.httpCookieStorage?.cookies(for: server.baseURL) ?? []
+        return AVURLAsset(
+            url: server.baseURL.appending(path: path),
+            options: [AVURLAssetHTTPCookiesKey: cookies]
+        )
+    }
+
+    private static func query(for range: Range<Double>) -> [URLQueryItem] {
+        [
+            URLQueryItem(name: "after", value: String(Int(range.lowerBound))),
+            URLQueryItem(name: "before", value: String(Int(range.upperBound))),
+        ]
+    }
+
+    private static func previewPath(for camera: Camera, in range: Range<Double>) -> String {
+        "api/preview/\(camera.id)/start/\(Int(range.lowerBound))/end/\(Int(range.upperBound))"
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            throw FrigateError.notFrigate
+        }
     }
 
     // MARK: - Requests

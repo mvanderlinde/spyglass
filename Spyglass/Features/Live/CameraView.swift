@@ -4,6 +4,7 @@ import SwiftUI
 struct CameraView: View {
     let session: LiveSession
     let client: FrigateClient
+    let onShowRecordings: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsControls = true
@@ -74,9 +75,14 @@ struct CameraView: View {
                     .padding(.vertical, 10)
                     .glassSurface(in: .rect(cornerRadius: 18))
             }
-            if hasLiveVideo {
-                GlassGroup(spacing: 16) {
-                    HStack(spacing: 16) {
+            GlassGroup(spacing: 16) {
+                HStack(spacing: 16) {
+                    ControlButton(
+                        title: "Recordings", symbol: "clock.arrow.circlepath", isOn: false,
+                        action: onShowRecordings
+                    )
+                    .accessibilityIdentifier("live.recordings")
+                    if hasLiveVideo {
                         ControlButton(
                             title: player.isMuted ? "Turn Sound On" : "Turn Sound Off",
                             symbol: player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",

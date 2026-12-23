@@ -9,19 +9,7 @@ final class SetupFlowTests: XCTestCase {
         }
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launch()
-
-        let address = app.textFields["setup.address"]
-        if address.waitForExistence(timeout: 5) {
-            capture("1-setup")
-            address.tap()
-            address.typeText(host)
-            app.buttons["setup.connect"].tap()
-        }
-
-        let tiles = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'camera.'"))
-        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20))
+        let tiles = connect(app, to: host)
         // Every camera on the wall should come to life.
         let count = tiles.count
         wait(for: (0 ..< count).map {
@@ -78,6 +66,64 @@ final class SetupFlowTests: XCTestCase {
         let confirm = app.buttons.matching(identifier: "Delete Layout")
         (0 ..< confirm.count).map(confirm.element(boundBy:)).last { $0.isHittable }?.tap()
         XCTAssertTrue(app.navigationBars["All Cameras"].waitForExistence(timeout: 5))
+    }
+
+    func testPlaysRecordings() throws {
+        guard let host = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"] else {
+            throw XCTSkip("No server given")
+        }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        connect(app, to: host).firstMatch.tap()
+        let recordings = app.buttons["live.recordings"]
+        XCTAssertTrue(recordings.waitForExistence(timeout: 10))
+        recordings.tap()
+
+        let video = app.descendants(matching: .any)["playback.video"]
+        XCTAssertTrue(video.waitForExistence(timeout: 5))
+        waitFor("Playing", video)
+        Thread.sleep(forTimeInterval: 2)
+        capture("5-playback")
+
+        // Drag back through time and hold, which should show a preview picture.
+        let timeline = app.descendants(matching: .any)["playback.timeline"]
+        let before = app.staticTexts["playback.time"].label
+        let from = timeline.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6))
+        let to = timeline.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6))
+        from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 1)
+        waitFor("Playing", video)
+        XCTAssertNotEqual(app.staticTexts["playback.time"].label, before)
+        timeline.pinch(withScale: 0.3, velocity: -1)
+        waitFor("Playing", video)
+        Thread.sleep(forTimeInterval: 4)
+        capture("6-scrubbed")
+
+        app.buttons["playback.play"].tap()
+        waitFor("Paused", video)
+        app.buttons["playback.live"].tap()
+        waitFor("Live", app.descendants(matching: .any)["live.video"])
+    }
+
+    @discardableResult
+    private func connect(_ app: XCUIApplication, to host: String) -> XCUIElementQuery {
+        app.launch()
+        let address = app.textFields["setup.address"]
+        if address.waitForExistence(timeout: 5) {
+            capture("1-setup")
+            address.tap()
+            address.typeText(host)
+            app.buttons["setup.connect"].tap()
+        }
+        let tiles = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'camera.'"))
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20))
+        return tiles
+    }
+
+    private func waitFor(_ value: String, _ element: XCUIElement) {
+        wait(for: [expectation(
+            for: NSPredicate(format: "value == %@", value), evaluatedWith: element
+        )], timeout: 20)
     }
 
     private func capture(_ name: String) {

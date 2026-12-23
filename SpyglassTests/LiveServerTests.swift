@@ -6,6 +6,38 @@ import Testing
 /// `TEST_RUNNER_SPYGLASS_SERVER=frigate xcodebuild test …`
 private let liveHost = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"]
 
+/// A server with a login, such as `https://user:password@frigate:8971`.
+private let secureServer = ProcessInfo.processInfo.environment["SPYGLASS_SECURE_SERVER"]
+
+/// AVPlayer makes its own connections, so logins and certificates need checking separately.
+@MainActor @Suite(.enabled(if: secureServer != nil))
+struct SecureServerTests {
+    @Test func playsRecordingsAfterTrustAndLogin() async throws {
+        let address = try #require(secureServer)
+        let parts = try #require(URLComponents(string: address))
+        let url = try #require(FrigateServer.parseAddress(address))
+        var server = FrigateServer(baseURL: url, username: parts.user)
+        do {
+            _ = try await FrigateClient.connect(to: server, password: parts.password)
+        } catch FrigateError.untrustedCertificate(let fingerprint) {
+            server.trustedFingerprint = fingerprint
+        }
+        let client = try await FrigateClient.connect(to: server, password: parts.password)
+        let camera = try #require(try await client.cameras().first)
+        let playback = Playback(
+            camera: camera, client: client, at: Playback.now - 3600, isMuted: true
+        )
+        defer { playback.end() }
+        let start = playback.position
+        let deadline = ContinuousClock.now + .seconds(20)
+        while playback.position < start + 3, .now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(playback.status == .ready)
+        #expect(playback.position >= start + 3)
+    }
+}
+
 @Suite(.enabled(if: liveHost != nil))
 struct LiveServerTests {
     private func connect(
@@ -41,6 +73,42 @@ struct LiveServerTests {
         #expect(video.first?.isKeyframe == true)
         #expect(audioCount > 0)
         #expect(zip(video, video.dropFirst()).allSatisfy { $0.time < $1.time })
+    }
+
+    @MainActor
+    private func waitUntil(
+        _ limit: Duration = .seconds(20), _ condition: () -> Bool
+    ) async throws -> Bool {
+        let deadline = ContinuousClock.now + limit
+        while !condition() {
+            if .now > deadline { return false }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return true
+    }
+
+    @MainActor @Test func playsAndScrubsRecordings() async throws {
+        let client = try await connect(#require(liveHost))
+        let camera = try #require(try await client.cameras().first)
+        #expect(try await !client.recordedDays(for: camera).isEmpty)
+
+        // Just before an hour ends, to check it carries on into the next one.
+        let hour = Double(RecordedHour.index(of: Playback.now) - 1) * 3600
+        let playback = Playback(camera: camera, client: client, at: hour - 6, isMuted: true)
+        defer { playback.end() }
+        #expect(try await waitUntil { playback.status == .ready }, "\(playback.status)")
+        #expect(abs(playback.position - (hour - 6)) < 4)
+        #expect(try await waitUntil { playback.position > hour + 3 }, "Stuck at \(playback.position - hour)")
+        #expect(playback.position < hour + 15)
+
+        for time in [hour - 1800, Playback.now - 90] {
+            playback.scrub(to: time)
+            #expect(try await waitUntil { playback.preview != nil }, "No preview")
+            playback.seek(to: time)
+            #expect(try await waitUntil { playback.status == .ready }, "\(playback.status)")
+            #expect(playback.preview == nil)
+        }
+        #expect(playback.store.hours.values.contains { $0.activity.contains { $0 != nil } })
     }
 
     /// Port 8971: refuse the unknown certificate, then accept it once pinned and ask for a login.

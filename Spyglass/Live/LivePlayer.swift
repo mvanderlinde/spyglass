@@ -267,10 +267,10 @@ final class LivePlayer {
 /// seems to keep raising the volume of a quiet room.
 @MainActor
 enum AudioSession {
-    private static weak var audiblePlayer: LivePlayer?
+    private static weak var audiblePlayer: AnyObject?
 
     /// Muted players start all the time on the wall, and mustn't undo the audible one's setup.
-    static func configure(for player: LivePlayer, audible: Bool) {
+    static func configure(for player: AnyObject, audible: Bool) {
         if audible {
             audiblePlayer = player
         } else if audiblePlayer === player {
