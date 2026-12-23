@@ -1,0 +1,35 @@
+# Spyglass
+
+An iPhone and iPad viewer for [Frigate](https://frigate.video) cameras on your own network.
+
+SwiftUI, Swift 6, iOS/iPadOS 26 or later. No third-party dependencies.
+
+## Status
+
+- [ ] **1. Foundation:** server setup, API client, camera list with snapshots
+- [ ] **2. Live player:** low-latency video with audio and picture-in-picture
+- [ ] **3. Live wall:** several live cameras at once, with saved layouts
+- [ ] **4. Playback:** timeline with preview scrubbing
+- [ ] **5. Polish:** iPad layouts, accessibility, app icon
+
+## Connecting
+
+| Port | Protocol | Login |
+|---|---|---|
+| 5000 | HTTP | None. Use only on a trusted network. |
+| 8971 | HTTPS | Frigate username and password |
+
+Type just a host name to use port 5000, or add `:8971` for the secure port. If the
+certificate is self-signed, the app shows its fingerprint and asks before trusting it.
+
+## Building and testing
+
+Open `Spyglass.xcodeproj` and run the `Spyglass` scheme.
+
+```sh
+xcodebuild test -project Spyglass.xcodeproj -scheme Spyglass \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+```
+
+Tests that need a real server are skipped by default. To run them (they only read),
+set `TEST_RUNNER_SPYGLASS_SERVER` to its host name, without a port.

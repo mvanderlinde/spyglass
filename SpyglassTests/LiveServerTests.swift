@@ -1,0 +1,43 @@
+import Foundation
+import Testing
+@testable import Spyglass
+
+/// Read-only checks against a real server. Skipped unless one is given:
+/// `TEST_RUNNER_SPYGLASS_SERVER=frigate xcodebuild test …`
+private let liveHost = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"]
+
+@Suite(.enabled(if: liveHost != nil))
+struct LiveServerTests {
+    private func client(_ address: String, trusting fingerprint: String? = nil) throws -> FrigateClient {
+        let url = try #require(FrigateServer.parseAddress(address))
+        return FrigateClient(
+            server: FrigateServer(baseURL: url, trustedFingerprint: fingerprint), password: nil
+        )
+    }
+
+    @Test func loadsCamerasAndSnapshots() async throws {
+        let client = try client(#require(liveHost))
+        #expect(try await !client.version().isEmpty)
+        let cameras = try await client.cameras()
+        #expect(!cameras.isEmpty)
+        for camera in cameras {
+            #expect(!camera.liveStreams.isEmpty, "\(camera.id) has no live stream")
+            #expect(try await client.snapshot(of: camera, height: 360).data.count > 1000)
+        }
+    }
+
+    /// Port 8971: refuse the unknown certificate, then accept it once pinned and ask for a login.
+    @Test func securePortAsksForTrustThenLogin() async throws {
+        let address = try #require(liveHost) + ":8971"
+        do {
+            _ = try await client(address).version()
+            Issue.record("Expected the server to refuse")
+        } catch FrigateError.untrustedCertificate(let fingerprint) {
+            await #expect(throws: FrigateError.loginRequired) {
+                try await client(address, trusting: fingerprint).version()
+            }
+        } catch FrigateError.loginRequired {
+            // The certificate is already trusted by the system.
+        }
+    }
+}

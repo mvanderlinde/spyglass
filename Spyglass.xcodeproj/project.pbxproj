@@ -1,0 +1,196 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		8B762BB0465270B870895479 = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = E25F2660C9DAEBA6E396D33F; remoteInfo = Spyglass; };
+		5F48ADF98109E96DEFB52291 = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = E25F2660C9DAEBA6E396D33F; remoteInfo = Spyglass; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A083F8D616F011B01D218652 /* Spyglass.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Spyglass.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		98A9170579DF66831FE0C0FF /* SpyglassTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpyglassTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E6E9273C7BE7A8DA7F5DEA5D /* SpyglassUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpyglassUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CAF9B6B99962BF5C22648242 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Config/Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A666509A6A34CB12C5FF35E3 /* Spyglass */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Spyglass; sourceTree = "<group>"; };
+		97E5C276E098AAD9AB28AE56 /* SpyglassTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SpyglassTests; sourceTree = "<group>"; };
+		595E99D9A2511BE2F81C3548 /* SpyglassUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SpyglassUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXGroup section */
+		63A9F0EA7BB98050796B649E = {isa = PBXGroup; children = (A666509A6A34CB12C5FF35E3, 97E5C276E098AAD9AB28AE56, 595E99D9A2511BE2F81C3548, CAF9B6B99962BF5C22648242, 86024CAD1E83101D97359D73); sourceTree = "<group>"; };
+		86024CAD1E83101D97359D73 /* Products */ = {isa = PBXGroup; children = (A083F8D616F011B01D218652, 98A9170579DF66831FE0C0FF, E6E9273C7BE7A8DA7F5DEA5D); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D13A52E003AC2EAE262539DF = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B8E62892CEB9A2C1DF79749E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B22E74B31673788B467A9140 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1F2A1DB5C80C1926A82A2696 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		30EA03B9152E9EE425CBE022 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		80591224E48DB4F4F4B3B5EB = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7E02C34DD9E6B9D0726356C1 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		887C109CC2AA9410371A7ED0 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C55EC336E3C34FF7292B808D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		E25F2660C9DAEBA6E396D33F /* Spyglass */ = {isa = PBXNativeTarget; buildConfigurationList = 687C8DA3AB0E8CBBF4B6BD07; buildPhases = (D13A52E003AC2EAE262539DF, 1F2A1DB5C80C1926A82A2696, 7E02C34DD9E6B9D0726356C1); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A666509A6A34CB12C5FF35E3); name = Spyglass; productName = Spyglass; productReference = A083F8D616F011B01D218652; productType = "com.apple.product-type.application"; };
+		3F2DF36069CBE974B902FD13 /* SpyglassTests */ = {isa = PBXNativeTarget; buildConfigurationList = E307FC166A939FE0220BC855; buildPhases = (B8E62892CEB9A2C1DF79749E, 30EA03B9152E9EE425CBE022, 887C109CC2AA9410371A7ED0); buildRules = (); dependencies = (7E6BEADAD6BD0E1897D761E4); fileSystemSynchronizedGroups = (97E5C276E098AAD9AB28AE56); name = SpyglassTests; productName = SpyglassTests; productReference = 98A9170579DF66831FE0C0FF; productType = "com.apple.product-type.bundle.unit-test"; };
+		34A995A74EA747B4948596B3 /* SpyglassUITests */ = {isa = PBXNativeTarget; buildConfigurationList = E245973ABF7A062A1526E08A; buildPhases = (B22E74B31673788B467A9140, 80591224E48DB4F4F4B3B5EB, C55EC336E3C34FF7292B808D); buildRules = (); dependencies = (61D4C85AC4F63E5FA4DBB2D8); fileSystemSynchronizedGroups = (595E99D9A2511BE2F81C3548); name = SpyglassUITests; productName = SpyglassUITests; productReference = E6E9273C7BE7A8DA7F5DEA5D; productType = "com.apple.product-type.bundle.ui-testing"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2660; LastUpgradeCheck = 2660; }; buildConfigurationList = 2929D8BC0CA11EC77EAF5AA0; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 63A9F0EA7BB98050796B649E; minimizedProjectReferenceProxies = 1; preferredProjectObjectVersion = 77; productRefGroup = 86024CAD1E83101D97359D73; projectDirPath = ""; projectRoot = ""; targets = (E25F2660C9DAEBA6E396D33F, 3F2DF36069CBE974B902FD13, 34A995A74EA747B4948596B3); };
+/* End PBXProject section */
+
+/* Begin PBXTargetDependency section */
+		7E6BEADAD6BD0E1897D761E4 = {isa = PBXTargetDependency; target = E25F2660C9DAEBA6E396D33F; targetProxy = 8B762BB0465270B870895479; };
+		61D4C85AC4F63E5FA4DBB2D8 = {isa = PBXTargetDependency; target = E25F2660C9DAEBA6E396D33F; targetProxy = 5F48ADF98109E96DEFB52291; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		64B39DEFBD09B90DA124E1C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_VERSION = 6.0;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 636WTPY26V;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				GCC_OPTIMIZATION_LEVEL = 0;
+			};
+			name = Debug;
+		};
+		5FB9AA5FEB10EE4051C97326 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_VERSION = 6.0;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 636WTPY26V;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D6858469D26DD1B356FBB893 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = Config/Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Debug;
+		};
+		9FDD91F9EF6B78C9BAFE0CFF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = Config/Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Release;
+		};
+		60F5931F091AD1338205D1EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Spyglass.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Spyglass";
+			};
+			name = Debug;
+		};
+		355B06AB4D7067EDF8B3EC0A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Spyglass.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Spyglass";
+			};
+			name = Release;
+		};
+		37DB74A007A0FB8D36A6D55D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Spyglass;
+			};
+			name = Debug;
+		};
+		D92DA45116A7A568E729F070 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ca.vanderlinde.spyglass.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Spyglass;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2929D8BC0CA11EC77EAF5AA0 = {isa = XCConfigurationList; buildConfigurations = (64B39DEFBD09B90DA124E1C7, 5FB9AA5FEB10EE4051C97326); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		687C8DA3AB0E8CBBF4B6BD07 = {isa = XCConfigurationList; buildConfigurations = (D6858469D26DD1B356FBB893, 9FDD91F9EF6B78C9BAFE0CFF); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		E307FC166A939FE0220BC855 = {isa = XCConfigurationList; buildConfigurations = (60F5931F091AD1338205D1EA, 355B06AB4D7067EDF8B3EC0A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		E245973ABF7A062A1526E08A = {isa = XCConfigurationList; buildConfigurations = (37DB74A007A0FB8D36A6D55D, D92DA45116A7A568E729F070); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595;
+}
