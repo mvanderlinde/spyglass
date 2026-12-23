@@ -10,6 +10,8 @@ final class PictureInPicture: NSObject {
 
     /// Called when the user taps to return to the app.
     @ObservationIgnored var onRestore: () -> Void = {}
+    /// Called as the window opens.
+    @ObservationIgnored var onStart: () -> Void = {}
     /// Called once the window has closed, however that happened.
     @ObservationIgnored var onStop: () -> Void = {}
 
@@ -58,6 +60,7 @@ final class PictureInPicture: NSObject {
 extension PictureInPicture: @preconcurrency AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerWillStartPictureInPicture(_: AVPictureInPictureController) {
         isActive = true
+        onStart()
     }
 
     func pictureInPictureController(

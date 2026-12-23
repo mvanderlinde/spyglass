@@ -39,6 +39,14 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertEqual(video.value as? String, "Live", "Live video didn't keep playing")
         capture("3-live")
 
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 8)
+        app.activate()
+        wait(for: [expectation(
+            for: NSPredicate(format: "value == 'Live'"), evaluatedWith: video
+        )], timeout: 10)
+        XCTAssertEqual(app.buttons["live.sound"].label, "Turn Sound Off")
+
         app.terminate()
         app.launch()
         XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20), "Server wasn't remembered")

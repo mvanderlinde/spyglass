@@ -51,6 +51,16 @@ final class LivePlayer {
         didSet { if isMuted != oldValue { applyMute() } }
     }
 
+    /// Plays sound without decoding video, for when the screen is locked.
+    @ObservationIgnored var isAudioOnly = false {
+        didSet {
+            guard isAudioOnly != oldValue else { return }
+            decoding = DecodeHealth()
+            if !isAudioOnly { waitForKeyframe() }
+        }
+    }
+    var hasSound: Bool { timeline.hasAudio }
+
     @ObservationIgnored let view = LiveVideoView()
     @ObservationIgnored private let client: FrigateClient
     @ObservationIgnored private let synchronizer = AVSampleBufferRenderSynchronizer()
@@ -83,6 +93,7 @@ final class LivePlayer {
         guard task == nil, let stream = camera.liveStreams.first else { return }
         state = .connecting
         AudioSession.configure(audible: !isMuted)
+        defer { updateNowPlaying() }
         task = Task { [weak self] in
             var failures = 0
             while !Task.isCancelled {
@@ -105,6 +116,7 @@ final class LivePlayer {
         synchronizer.rate = 0
         audio?.flush()
         state = .stopped
+        updateNowPlaying()
     }
 
     // MARK: - Playback
@@ -130,11 +142,12 @@ final class LivePlayer {
         let monitor = Task { [weak self] in
             while !Task.isCancelled, let self {
                 if .now - lastPacket > Self.stallLimit { return connection.close() }
-                if state != .live, clock.hasStarted, view.displayLayer.isReadyForDisplay {
+                if state != .live, clock.hasStarted,
+                   isAudioOnly || view.displayLayer.isReadyForDisplay {
                     state = .live
                     onLive()
                 }
-                if decoding.isStuck(showingPicture: state == .live, at: .now) {
+                if !isAudioOnly, decoding.isStuck(showingPicture: state == .live, at: .now) {
                     needsNewDecoder = true
                     return connection.close()
                 }
@@ -164,21 +177,36 @@ final class LivePlayer {
     private func enqueue(_ packet: LivePacket) throws {
         lastPacket = .now
         if packet.isVideo {
-            if video.status == .failed || video.requiresFlushToResumeDecoding {
-                // Reconnecting gets a fresh keyframe at once instead of waiting for the next one.
-                throw FrigateError.cameraUnavailable
-            }
+            let time = timeline.place(video: packet.time.seconds)
+            if !timeline.hasAudio { updateClock(newest: time) }
+            if isAudioOnly { return }
+
+            if video.status == .failed { throw FrigateError.cameraUnavailable }
+            // Happens when iOS takes the decoder away in the background. Sound carries on.
+            if video.requiresFlushToResumeDecoding { waitForKeyframe() }
             guard hasKeyframe || packet.isKeyframe else { return }
             hasKeyframe = true
             if packet.isKeyframe { decoding.noteKeyframe(at: .now) }
-            let time = timeline.place(video: packet.time.seconds)
-            if !timeline.hasAudio { updateClock(newest: time) }
             video.enqueue(try packet.buffer.moved(to: time))
         } else {
             timeline.note(audio: packet.time.seconds)
             // Sound arrives steadily even when video frames go missing, so it sets the pace.
             updateClock(newest: packet.time.seconds)
             audio?.enqueue(packet.buffer)
+        }
+    }
+
+    /// Keeps the last picture up until video can restart cleanly.
+    private func waitForKeyframe() {
+        video.flush()
+        hasKeyframe = false
+    }
+
+    private func updateNowPlaying() {
+        if isMuted {
+            NowPlaying.clear(self)
+        } else {
+            NowPlaying.show(self, isPlaying: task != nil)
         }
     }
 
@@ -216,6 +244,7 @@ final class LivePlayer {
             synchronizer.addRenderer(renderer)
             audio = renderer
         }
+        updateNowPlaying()
     }
 }
 
