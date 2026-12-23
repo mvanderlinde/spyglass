@@ -241,6 +241,7 @@ final class LivePlayer {
             AudioSession.configure(audible: true)
             let renderer = AVSampleBufferAudioRenderer()
             renderer.audioTimePitchAlgorithm = .timeDomain
+            renderer.allowedAudioSpatializationFormats = []
             synchronizer.addRenderer(renderer)
             audio = renderer
         }
@@ -250,11 +251,14 @@ final class LivePlayer {
 
 /// Picture-in-picture needs the playback category even when silent, but a muted
 /// camera shouldn't interrupt music.
+///
+/// This avoids the movie playback mode, whose sound processing is meant for films and
+/// seems to keep raising the volume of a quiet room.
 enum AudioSession {
     static func configure(audible: Bool) {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(
-            .playback, mode: .moviePlayback, options: audible ? [] : .mixWithOthers
+            .playback, mode: .default, options: audible ? [] : .mixWithOthers
         )
         try? session.setActive(true)
     }
