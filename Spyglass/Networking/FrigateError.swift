@@ -18,6 +18,10 @@ enum FrigateError: LocalizedError, Equatable {
     case cameraUnavailable
     case connectionLost
     case recordingUnavailable
+    case cannotTalk
+    case talkPortClosed
+    case talkNeedsLogin
+    case microphoneFailed
 
     init(_ error: URLError, url: URL?) {
         self = switch error.code {
@@ -85,6 +89,17 @@ enum FrigateError: LocalizedError, Equatable {
             "The connection was lost."
         case .recordingUnavailable:
             "This recording couldn't be played."
+        case .cannotTalk:
+            "This camera isn't accepting sound. Frigate may need an update."
+        case .talkPortClosed:
+            """
+            Couldn't reach port \(TalkConnection.defaultPort) on the server, which talking needs. \
+            Check that it's open in Frigate's setup.
+            """
+        case .talkNeedsLogin:
+            "Talking isn't possible because Frigate's streams have their own password."
+        case .microphoneFailed:
+            "The microphone isn't available. Another app may be using it."
         }
     }
 

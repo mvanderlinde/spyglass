@@ -101,6 +101,12 @@ actor FrigateClient {
         return socket
     }
 
+    /// Whether a camera can play sound sent to it. go2rtc only knows once the stream is running.
+    func canTalk(through stream: String) async throws -> Bool {
+        let (data, _) = try await get("api/go2rtc/streams")
+        return try decode([String: StreamStatus].self, from: data)[stream]?.acceptsSpeech ?? false
+    }
+
     // MARK: - Recordings
 
     /// Midnight at the start of each day with recordings, newest first.

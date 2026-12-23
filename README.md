@@ -19,6 +19,12 @@ Each camera can sound an alarm if it drops out while it's playing live, after a 
 choose. Set it with the bell on the camera's screen. With the device locked, this needs the
 camera's sound to be on, because iOS only keeps the app running while it plays audio.
 
+## Talking
+
+Hold the microphone button to talk through a camera's speaker. It appears for cameras that
+accept sound (go2rtc shows them with an `audio, sendonly` line). Speech goes to go2rtc's RTSP
+port, 8554, unencrypted, so that port has to be open to your network.
+
 ## Connecting
 
 | Port | Protocol | Login |
@@ -42,5 +48,10 @@ Tests that need a real server are skipped by default. To run them (they only rea
 set `TEST_RUNNER_SPYGLASS_SERVER` to its host name, without a port. To check playback
 through a login, set `TEST_RUNNER_SPYGLASS_SECURE_SERVER` to
 `https://user:password@host:8971`.
+
+To check talking, set `TEST_RUNNER_SPYGLASS_TALK_CAMERA` to a camera's name. It's sent a
+second of silence. The talk button is only pressed if `TEST_RUNNER_SPYGLASS_MICROPHONE_BLOCKED` is
+set, after blocking it with `xcrun simctl privacy <simulator> revoke microphone
+ca.brightharbour.spyglass`.
 
 The UI tests take no screenshots of the cameras unless `TEST_RUNNER_SPYGLASS_SCREENSHOTS` is set.

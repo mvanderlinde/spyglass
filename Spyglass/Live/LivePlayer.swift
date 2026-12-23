@@ -61,6 +61,30 @@ final class LivePlayer {
             if !isAudioOnly { waitForKeyframe() }
         }
     }
+    /// Silences the camera while the user talks through it, so they don't hear themselves.
+    @ObservationIgnored var isTalking = false {
+        didSet {
+            guard isTalking != oldValue else { return }
+            AudioSession.setTalking(isTalking)
+            quietEnd?.cancel()
+            if isTalking {
+                isQuiet = true
+            } else {
+                // Live sound runs a little behind, so their last words are still on the way.
+                quietEnd = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(1))
+                    if !Task.isCancelled { self?.isQuiet = false }
+                }
+            }
+        }
+    }
+    @ObservationIgnored private var quietEnd: Task<Void, Never>?
+    @ObservationIgnored private var isQuiet = false {
+        didSet {
+            audio?.isMuted = isQuiet
+            health.startedListening()
+        }
+    }
     var hasSound: Bool { timeline.hasAudio }
     /// When video and sound last arrived, for the alarm.
     @ObservationIgnored private(set) var health = StreamHealth()
@@ -174,6 +198,8 @@ final class LivePlayer {
                     state = .live
                     onLive()
                 }
+                // Many cameras stop listening while their speaker is in use.
+                if isQuiet { health.startedListening() }
                 let isMissing = !isMuted && state == .live && health.timeWithoutSound(at: .now) > .seconds(4)
                 if isMissingSound != isMissing { isMissingSound = isMissing }
                 if !isAudioOnly, decoding.isStuck(showingPicture: state == .live, at: .now) {
@@ -275,6 +301,7 @@ final class LivePlayer {
             let renderer = AVSampleBufferAudioRenderer()
             renderer.audioTimePitchAlgorithm = .timeDomain
             renderer.allowedAudioSpatializationFormats = []
+            renderer.isMuted = isQuiet
             synchronizer.addRenderer(renderer)
             audio = renderer
         }
@@ -290,6 +317,7 @@ final class LivePlayer {
 @MainActor
 enum AudioSession {
     private static weak var audiblePlayer: AnyObject?
+    private static var isTalking = false
 
     /// Muted players start all the time on the wall, and mustn't undo the audible one's setup.
     static func configure(for player: AnyObject, audible: Bool) {
@@ -298,11 +326,27 @@ enum AudioSession {
         } else if audiblePlayer === player {
             audiblePlayer = nil
         }
-        let audible = audiblePlayer != nil
+        apply()
+    }
+
+    static func setTalking(_ talking: Bool) {
+        isTalking = talking
+        apply()
+    }
+
+    private static func apply() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(
-            .playback, mode: .default, options: audible ? [] : .mixWithOthers
-        )
+        if isTalking {
+            // Headphones keep playing in full quality, with the device's own microphone.
+            try? session.setCategory(
+                .playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP]
+            )
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+        } else {
+            try? session.setCategory(
+                .playback, mode: .default, options: audiblePlayer != nil ? [] : .mixWithOthers
+            )
+        }
         try? session.setActive(true)
     }
 

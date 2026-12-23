@@ -104,3 +104,20 @@ struct FrigateConfig: Decodable, Sendable {
             .joined(separator: " ")
     }
 }
+
+/// A go2rtc stream that may be running. Sources hold camera passwords, so they aren't read.
+struct StreamStatus: Decodable, Sendable {
+    let producers: [Producer]?
+
+    struct Producer: Decodable, Sendable {
+        /// Such as `audio, sendonly, PCMU/8000, OPUS/48000/2`.
+        let medias: [String]?
+    }
+
+    var acceptsSpeech: Bool {
+        (producers ?? []).flatMap { $0.medias ?? [] }.contains { media in
+            media.hasPrefix("audio, sendonly")
+                && ["PCMU/", "PCMA/", "L16/"].contains { media.contains($0) }
+        }
+    }
+}

@@ -7,12 +7,14 @@ struct CameraView: View {
     let onShowRecordings: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var showsControls = true
     @State private var poster: UIImage?
     @State private var alarm = AlarmSettings()
     @State private var showsAlarmSettings = false
 
     private var player: LivePlayer { session.player }
+    private var talk: Talk { session.talk }
     private var camera: Camera { player.camera }
     private var hasLiveVideo: Bool { !camera.liveStreams.isEmpty }
 
@@ -57,6 +59,17 @@ struct CameraView: View {
             }
         }
         .task(id: scenePhase) { await loadPoster() }
+        .task(id: player.state == .live) {
+            if player.state == .live { await talk.checkAvailability() }
+        }
+        .alert("Microphone Is Off", isPresented: Bindable(talk).isMicrophoneBlocked) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("To talk through your cameras, turn on the microphone for Spyglass in Settings.")
+        }
         .onAppear { alarm = .load(for: camera, on: client.server) }
         .sheet(isPresented: $showsAlarmSettings) {
             AlarmSettingsView(camera: camera, server: client.server, settings: $alarm)
@@ -90,8 +103,9 @@ struct CameraView: View {
                     .padding(.vertical, 10)
                     .glassSurface(in: .capsule)
             }
-            GlassGroup(spacing: 16) {
-                HStack(spacing: 16) {
+            talkStatus
+            GlassGroup(spacing: 10) {
+                HStack(spacing: 10) {
                     ControlButton(
                         title: "Recordings", symbol: "clock.arrow.circlepath", isOn: false,
                         action: onShowRecordings
@@ -105,6 +119,7 @@ struct CameraView: View {
                         ) { player.isMuted.toggle() }
                             .keyboardShortcut("m", modifiers: [])
                             .accessibilityIdentifier("live.sound")
+                        if talk.isAvailable { TalkButton(talk: talk) }
                         ControlButton(
                             title: "Picture in Picture",
                             symbol: session.pictureInPicture.isActive ? "pip.exit" : "pip.enter",
@@ -123,6 +138,24 @@ struct CameraView: View {
             }
         }
         .padding()
+    }
+
+    @ViewBuilder
+    private var talkStatus: some View {
+        let label: Label<Text, Image>? = switch talk.state {
+        case .talking: Label("Talking", systemImage: "mic.fill")
+        case .connecting: Label("Connecting", systemImage: "ellipsis")
+        case .idle: talk.notice.map { Label($0, systemImage: "mic") }
+        }
+        if let label {
+            label
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(talk.state == .talking ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassSurface(in: .rect(cornerRadius: 18))
+                .accessibilityIdentifier("live.talkStatus")
+        }
     }
 
     /// Fills the screen until video arrives, and stands in for cameras without it.
@@ -166,6 +199,37 @@ private struct StatusBadge: View {
         .fixedSize()
         .padding(.horizontal, 8)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Talks for as long as it's held, so the microphone can't be left on by mistake.
+private struct TalkButton: View {
+    let talk: Talk
+
+    /// Unlike a gesture's end, this also resets if iOS interrupts the touch.
+    @GestureState private var isPressed = false
+
+    var body: some View {
+        let isOn = talk.state != .idle
+        Image(systemName: isOn ? "mic.fill" : "mic")
+            .font(.title2)
+            .foregroundStyle(talk.state == .talking ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+            .frame(width: 60, height: 60)
+            .contentShape(.circle)
+            .glassSurface(in: .circle, interactive: true)
+            .gesture(
+                DragGesture(minimumDistance: 0).updating($isPressed) { _, pressed, _ in pressed = true }
+            )
+            .onChange(of: isPressed) { isPressed ? talk.begin() : talk.end() }
+            .onDisappear { talk.stop() }
+            .sensoryFeedback(.impact, trigger: talk.state) { $1 == .talking }
+            .accessibilityElement()
+            .accessibilityAddTraits(.isButton)
+            .iconButtonText(isOn ? "Stop Talking" : "Talk", symbol: "mic")
+            .accessibilityHint(isOn ? "" : "Turns the microphone on until you stop it")
+            // Holding a button is awkward with VoiceOver, so there it switches on and off.
+            .accessibilityAction { isOn ? talk.end() : talk.begin() }
+            .accessibilityIdentifier("live.talk")
     }
 }
 

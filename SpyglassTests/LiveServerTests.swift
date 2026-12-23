@@ -9,6 +9,9 @@ private let liveHost = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"]
 /// A server with a login, such as `https://user:password@frigate:8971`.
 private let secureServer = ProcessInfo.processInfo.environment["SPYGLASS_SECURE_SERVER"]
 
+/// A camera that may be sent silence, to check talking.
+private let talkCamera = ProcessInfo.processInfo.environment["SPYGLASS_TALK_CAMERA"]
+
 /// These share one server and network, so they take turns.
 @Suite(.serialized) struct ServerTests {}
 
@@ -77,6 +80,38 @@ struct LiveServerTests {
         #expect(video.first?.isKeyframe == true)
         #expect(audioCount > 0)
         #expect(zip(video, video.dropFirst()).allSatisfy { $0.time < $1.time })
+    }
+
+    /// Sends a second of silence to a camera's speaker, and checks live video carries on.
+    /// Only runs for a camera named in `TEST_RUNNER_SPYGLASS_TALK_CAMERA`.
+    @Test(.enabled(if: talkCamera != nil))
+    func sendsSilenceToASpeaker() async throws {
+        let client = try await connect(#require(liveHost))
+        let camera = try #require(try await client.cameras().first { $0.id == talkCamera })
+        let stream = try #require(camera.liveStreams.first)
+        let live = try await LiveConnection.open(from: client, stream: stream)
+        defer { live.close() }
+        var packets = live.packets.makeAsyncIterator()
+        _ = try await packets.next()
+        #expect(try await client.canTalk(through: stream))
+
+        let host = try #require(client.server.baseURL.host())
+        let talk = try await TalkConnection.open(host: host, stream: stream)
+        let format = try #require(await talk.format)
+        for _ in 0 ..< 50 {
+            try await talk.send([Int16](repeating: 0, count: format.samplesPerPacket))
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await talk.finish()
+
+        let end = ContinuousClock.now + .seconds(4)
+        var last = ContinuousClock.now, longest = Duration.zero
+        while .now < end, try await packets.next() != nil {
+            longest = max(longest, .now - last)
+            last = .now
+        }
+        #expect(.now >= end, "Live video ended")
+        #expect(longest < .seconds(2))
     }
 
     @MainActor

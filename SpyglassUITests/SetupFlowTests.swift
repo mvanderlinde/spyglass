@@ -30,6 +30,18 @@ final class SetupFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 8)
         XCTAssertEqual(video.value as? String, "Live", "Live video didn't keep playing")
         capture("3-live")
+        // Only safe to press with the microphone blocked, or it would be heard at the other end.
+        if ProcessInfo.processInfo.environment["SPYGLASS_MICROPHONE_BLOCKED"] != nil {
+            let talk = app.buttons["live.talk"]
+            XCTAssertTrue(talk.isHittable)
+            XCTAssertGreaterThanOrEqual(app.buttons["live.recordings"].frame.minX, 0)
+            XCTAssertLessThanOrEqual(app.buttons["live.alarm"].frame.maxX, app.frame.maxX)
+            talk.press(forDuration: 1)
+            let alert = app.alerts["Microphone Is Off"]
+            XCTAssertTrue(alert.waitForExistence(timeout: 3))
+            alert.buttons["Cancel"].tap()
+            XCTAssertEqual(talk.label, "Talk")
+        }
 
         app.buttons["live.alarm"].tap()
         let alarm = app.switches["alarm.on"].switches.firstMatch

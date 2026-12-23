@@ -21,7 +21,8 @@ struct AboutView: View {
                 Section("Privacy") {
                     Text("""
                     Spyglass talks only to your Frigate server. It has no accounts, ads or \
-                    tracking, and your video is never sent anywhere else.
+                    tracking, and your video is never sent anywhere else. The microphone is only on while \
+                    you talk through a camera, and what you say isn't stored by the app.
                     """)
                 }
                 Section {

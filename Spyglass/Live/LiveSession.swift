@@ -6,6 +6,7 @@ import Observation
 final class LiveSession {
     let player: LivePlayer
     let pictureInPicture: PictureInPicture
+    let talk: Talk
     @ObservationIgnored private(set) var isOnScreen = false
     @ObservationIgnored private var isInBackground = false
     @ObservationIgnored private var pendingStop: Task<Void, Never>?
@@ -14,6 +15,7 @@ final class LiveSession {
     init(camera: Camera, client: FrigateClient) {
         player = LivePlayer(camera: camera, stream: camera.liveStreams.first, client: client)
         pictureInPicture = PictureInPicture(player: player)
+        talk = Talk(player: player, client: client)
         pictureInPicture.onStart = { [weak self] in self?.player.isAudioOnly = false }
         pictureInPicture.onStop = { [weak self] in self?.stopIfUnseen() }
         interruptions = AudioSession.onInterruptionEnded { [weak self] in
@@ -29,11 +31,13 @@ final class LiveSession {
 
     func disappeared() {
         isOnScreen = false
+        talk.stop()
         stopIfUnseen()
     }
 
     func enteredBackground() {
         isInBackground = true
+        talk.stop()
         // Leaving the app can open picture-in-picture, which takes a moment to report in.
         pendingStop = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
@@ -53,6 +57,7 @@ final class LiveSession {
 
     func end() {
         isOnScreen = false
+        talk.stop()
         interruptions?.cancel()
         pictureInPicture.stop()
         stop()
