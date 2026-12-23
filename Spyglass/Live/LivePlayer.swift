@@ -62,6 +62,13 @@ final class LivePlayer {
         }
     }
     var hasSound: Bool { timeline.hasAudio }
+    /// When video and sound last arrived, for the alarm.
+    @ObservationIgnored private(set) var health = StreamHealth()
+    /// The same for every player showing this camera.
+    var alarmID: String { "\(client.server.baseURL.absoluteString).\(camera.id)" }
+    var alarmSettings: AlarmSettings { .load(for: camera, on: client.server) }
+    /// True when sound is on but the camera isn't sending any.
+    private(set) var isMissingSound = false
     var canStart: Bool { task == nil && stream != nil }
 
     @ObservationIgnored let view = LiveVideoView()
@@ -96,6 +103,8 @@ final class LivePlayer {
     func start() {
         guard task == nil, let stream else { return }
         state = .connecting
+        health = StreamHealth()
+        DropoutAlarm.shared.watch(self)
         AudioSession.configure(for: self, audible: !isMuted)
         defer { updateNowPlaying() }
         task = Task { [weak self] in
@@ -108,7 +117,7 @@ final class LivePlayer {
                     state = .reconnecting(error.localizedDescription)
                 }
                 failures += 1
-                try? await Task.sleep(for: .seconds(min(8, 1 << min(failures - 1, 3))))
+                try? await Task.sleep(for: .seconds(min(4, 1 << min(failures - 1, 2))))
             }
         }
     }
@@ -120,8 +129,13 @@ final class LivePlayer {
         synchronizer.rate = 0
         audio?.flush()
         state = .stopped
+        isMissingSound = false
+        DropoutAlarm.shared.unwatch(self)
         updateNowPlaying()
     }
+
+    /// Leaves out time the app spent suspended, which isn't a dropout.
+    func restartHealthCount() { health.restartCount() }
 
     /// Picks sound back up after a phone call or alarm.
     func resumeAfterInterruption() {
@@ -158,6 +172,8 @@ final class LivePlayer {
                     state = .live
                     onLive()
                 }
+                let isMissing = !isMuted && state == .live && health.timeWithoutSound(at: .now) > .seconds(4)
+                if isMissingSound != isMissing { isMissingSound = isMissing }
                 if !isAudioOnly, decoding.isStuck(showingPicture: state == .live, at: .now) {
                     needsNewDecoder = true
                     return connection.close()
@@ -188,6 +204,8 @@ final class LivePlayer {
     private func enqueue(_ packet: LivePacket) throws {
         lastPacket = .now
         if packet.isVideo {
+            // Not while reconnecting, when packets can arrive without a picture to show.
+            if state == .live { health.gotVideo() }
             let time = timeline.place(video: packet.time.seconds)
             if !timeline.hasAudio { updateClock(newest: time) }
             if isAudioOnly { return }
@@ -200,6 +218,7 @@ final class LivePlayer {
             if packet.isKeyframe { decoding.noteKeyframe(at: .now) }
             video.enqueue(try packet.buffer.moved(to: time))
         } else {
+            health.gotSound()
             timeline.note(audio: packet.time.seconds)
             // Sound arrives steadily even when video frames go missing, so it sets the pace.
             updateClock(newest: packet.time.seconds)
@@ -249,6 +268,7 @@ final class LivePlayer {
             audio = nil
             AudioSession.configure(for: self, audible: false)
         } else {
+            health.startedListening()
             AudioSession.configure(for: self, audible: true)
             let renderer = AVSampleBufferAudioRenderer()
             renderer.audioTimePitchAlgorithm = .timeDomain

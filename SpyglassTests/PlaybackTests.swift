@@ -40,6 +40,15 @@ struct PlaybackMapTests {
         }
     }
 
+    @Test func endsCleanlyDespiteRounding() throws {
+        // Frigate's end times and durations disagree by a fraction of a microsecond.
+        let json = Data(#"[{"start_time": 0, "end_time": 10.004244, "duration": 10.0042446}]"#.utf8)
+        let recordings = try JSONDecoder().decode([Recording].self, from: json)
+        let map = try #require(PlaybackMap(recordings, start: 0, end: 10))
+        #expect(map.offset(at: 10) == nil)
+        #expect(map.offset(at: 9.8) != nil)
+    }
+
     @Test func isMissingWhenNothingWasRecorded() {
         #expect(PlaybackMap([], start: 0, end: 10) == nil)
         #expect(PlaybackMap(recordings, start: 1025, end: 1050) == nil)

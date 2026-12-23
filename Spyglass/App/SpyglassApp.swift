@@ -13,6 +13,7 @@ struct SpyglassApp: App {
                     SetupView()
                 }
             }
+            .overlay(alignment: .top) { DropoutBanner() }
             .environment(model)
             .preferredColorScheme(.dark)
         }

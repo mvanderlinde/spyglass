@@ -9,6 +9,10 @@ private let liveHost = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"]
 /// A server with a login, such as `https://user:password@frigate:8971`.
 private let secureServer = ProcessInfo.processInfo.environment["SPYGLASS_SECURE_SERVER"]
 
+/// These share one server and network, so they take turns.
+@Suite(.serialized) struct ServerTests {}
+
+extension ServerTests {
 /// AVPlayer makes its own connections, so logins and certificates need checking separately.
 @MainActor @Suite(.enabled(if: secureServer != nil))
 struct SecureServerTests {
@@ -125,4 +129,5 @@ struct LiveServerTests {
             // The certificate is already trusted by the system.
         }
     }
+}
 }

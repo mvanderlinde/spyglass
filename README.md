@@ -12,6 +12,12 @@ SwiftUI, Swift 6, iOS/iPadOS 18 or later (Liquid Glass on 26). No third-party de
 - [x] **4. Playback:** timeline with preview scrubbing
 - [ ] **5. Polish:** iPad layouts, accessibility, app icon
 
+## Alarm
+
+Each camera can sound an alarm if it drops out while it's playing live, after a time you
+choose. Set it with the bell on the camera's screen. With the device locked, this needs the
+camera's sound to be on, because iOS only keeps the app running while it plays audio.
+
 ## Connecting
 
 | Port | Protocol | Login |

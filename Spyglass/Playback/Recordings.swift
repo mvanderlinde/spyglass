@@ -95,6 +95,8 @@ struct PlaybackMap: Equatable, Sendable {
 
     /// The position showing `time`, or the next thing recorded after it. Nil if there's nothing.
     func offset(at time: Double) -> Double? {
+        // Durations aren't exact, and a sliver left at the end would be nothing to play.
+        guard time < end - 0.1 else { return nil }
         if let piece = pieces.last(where: { $0.start <= time }), time < piece.start + piece.duration {
             return piece.offset + time - piece.start + lead
         }

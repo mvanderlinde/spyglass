@@ -31,6 +31,18 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertEqual(video.value as? String, "Live", "Live video didn't keep playing")
         capture("3-live")
 
+        app.buttons["live.alarm"].tap()
+        let alarm = app.switches["alarm.on"].switches.firstMatch
+        XCTAssertTrue(alarm.waitForExistence(timeout: 5))
+        alarm.tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        XCTAssertTrue(app.buttons["alarm.test"].waitForExistence(timeout: 5))
+        capture("7-alarm")
+        app.switches["alarm.on"].switches.firstMatch.tap()
+        XCTAssertTrue(app.buttons["alarm.test"].waitForNonExistence(timeout: 5))
+        app.buttons["alarm.done"].tap()
+
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 8)
         app.activate()

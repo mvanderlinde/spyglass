@@ -9,6 +9,8 @@ struct CameraView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsControls = true
     @State private var poster: UIImage?
+    @State private var alarm = AlarmSettings()
+    @State private var showsAlarmSettings = false
 
     private var player: LivePlayer { session.player }
     private var camera: Camera { player.camera }
@@ -53,6 +55,10 @@ struct CameraView: View {
             }
         }
         .task(id: scenePhase) { await loadPoster() }
+        .onAppear { alarm = .load(for: camera, on: client.server) }
+        .sheet(isPresented: $showsAlarmSettings) {
+            AlarmSettingsView(camera: camera, server: client.server, settings: $alarm)
+        }
     }
 
     private var status: (text: String, color: Color) {
@@ -75,6 +81,13 @@ struct CameraView: View {
                     .padding(.vertical, 10)
                     .glassSurface(in: .rect(cornerRadius: 18))
             }
+            if player.isMissingSound {
+                Label("No sound from this camera", systemImage: "speaker.slash.fill")
+                    .font(.footnote)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .glassSurface(in: .capsule)
+            }
             GlassGroup(spacing: 16) {
                 HStack(spacing: 16) {
                     ControlButton(
@@ -96,6 +109,12 @@ struct CameraView: View {
                         ) { session.pictureInPicture.toggle() }
                             .disabled(!session.pictureInPicture.isPossible)
                             .accessibilityIdentifier("live.pip")
+                        ControlButton(
+                            title: alarm.isOn ? "Alarm, On" : "Alarm, Off",
+                            symbol: alarm.isOn ? "bell.fill" : "bell.slash",
+                            isOn: alarm.isOn
+                        ) { showsAlarmSettings = true }
+                            .accessibilityIdentifier("live.alarm")
                     }
                 }
             }
