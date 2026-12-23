@@ -21,9 +21,11 @@ final class PictureInPicture: NSObject {
         self.player = player
         super.init()
         guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
-        let controller = AVPictureInPictureController(contentSource: .init(
-            sampleBufferDisplayLayer: player.view.displayLayer, playbackDelegate: self
-        ))
+        let controller = AVPictureInPictureController(contentSource: source(for: player))
+        player.onLayerChange = { [weak self, weak player] in
+            guard let self, let player else { return }
+            self.controller?.contentSource = source(for: player)
+        }
         controller.delegate = self
         controller.canStartPictureInPictureAutomaticallyFromInline = true
         // Hides the skip buttons, which mean nothing for live video.
@@ -35,6 +37,10 @@ final class PictureInPicture: NSObject {
             Task { @MainActor in self?.isPossible = possible }
         }
         self.controller = controller
+    }
+
+    private func source(for player: LivePlayer) -> AVPictureInPictureController.ContentSource {
+        .init(sampleBufferDisplayLayer: player.view.displayLayer, playbackDelegate: self)
     }
 
     func toggle() {

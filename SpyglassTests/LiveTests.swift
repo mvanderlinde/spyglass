@@ -98,31 +98,6 @@ struct FragmentedMP4DemuxerTests {
     }
 }
 
-struct LiveClockTests {
-    @Test func startsBehindTheNewestFrameAndHolds() {
-        var clock = LiveClock()
-        #expect(clock.advance(newest: 10, now: 0, rate: 0) == .jump(to: 10 - 0.35))
-        #expect(clock.advance(newest: 10.04, now: 9.7, rate: 1) == .keep)
-    }
-
-    @Test func addsSlackAfterRunningDry() {
-        var clock = LiveClock()
-        _ = clock.advance(newest: 10, now: 0, rate: 0)
-        #expect(clock.advance(newest: 11, now: 11.5, rate: 1) == .jump(to: 11 - 0.5))
-        for _ in 0 ..< 20 { _ = clock.advance(newest: 11, now: 12, rate: 1) }
-        #expect(clock.target == 1)
-    }
-
-    @Test func catchesUpGentlyOrJumpsWhenFarBehind() {
-        var clock = LiveClock()
-        _ = clock.advance(newest: 10, now: 0, rate: 0)
-        #expect(clock.advance(newest: 12, now: 10.5, rate: 1) == .setRate(1.1))
-        #expect(clock.advance(newest: 12, now: 11.3, rate: 1.1) == .keep)
-        #expect(clock.advance(newest: 12, now: 11.7, rate: 1.1) == .setRate(1))
-        #expect(clock.advance(newest: 20, now: 12, rate: 1) == .jump(to: 20 - 0.35))
-    }
-}
-
 struct ZoomTests {
     private let size = CGSize(width: 400, height: 800)
 

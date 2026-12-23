@@ -4,8 +4,35 @@ import UIKit
 
 /// The view video is drawn into. The player owns it, so it outlives any one screen.
 final class LiveVideoView: UIView {
-    override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
-    var displayLayer: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
+    private(set) var displayLayer = AVSampleBufferDisplayLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        install(displayLayer)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not used") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        displayLayer.frame = bounds
+        CATransaction.commit()
+    }
+
+    func replaceDisplayLayer() {
+        displayLayer.removeFromSuperlayer()
+        displayLayer = AVSampleBufferDisplayLayer()
+        install(displayLayer)
+    }
+
+    private func install(_ layer: AVSampleBufferDisplayLayer) {
+        layer.videoGravity = .resizeAspect
+        layer.frame = bounds
+        self.layer.addSublayer(layer)
+    }
 }
 
 /// Plays one camera's live stream, reconnecting when it drops.
@@ -30,6 +57,12 @@ final class LivePlayer {
     @ObservationIgnored private var audio: AVSampleBufferAudioRenderer?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var clock = LiveClock()
+    @ObservationIgnored private var timeline = LiveTimeline()
+    @ObservationIgnored private var hasKeyframe = false
+    @ObservationIgnored private var decoding = DecodeHealth()
+    @ObservationIgnored private var needsNewDecoder = false
+    /// Called when the video moves to a new layer.
+    @ObservationIgnored var onLayerChange: () -> Void = {}
     @ObservationIgnored private var lastPacket = ContinuousClock.now
 
     /// How long a stream can go quiet before it's treated as lost.
@@ -40,7 +73,6 @@ final class LivePlayer {
     init(camera: Camera, client: FrigateClient) {
         self.camera = camera
         self.client = client
-        view.displayLayer.videoGravity = .resizeAspect
         view.isUserInteractionEnabled = false
         // Live frames should start showing straight away, not wait for audio to fill up.
         synchronizer.delaysRateChangeUntilHasSufficientMediaData = false
@@ -79,23 +111,39 @@ final class LivePlayer {
 
     private func play(_ stream: String, onLive: @escaping () -> Void) async throws {
         let connection = try await LiveConnection.open(from: client, stream: stream)
+        if needsNewDecoder { replaceDecoder() }
         clock = LiveClock()
+        clock.isAudible = !isMuted
+        timeline = LiveTimeline()
+        hasKeyframe = false
+        decoding = DecodeHealth()
         lastPacket = .now
         video.flush()
         audio?.flush()
 
+        let failures = NotificationCenter.default.addObserver(
+            forName: AVSampleBufferVideoRenderer.didFailToDecodeNotification,
+            object: video, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.decoding.noteFailure() }
+        }
         let monitor = Task { [weak self] in
             while !Task.isCancelled, let self {
                 if .now - lastPacket > Self.stallLimit { return connection.close() }
-                if state != .live, clock.isRunning, view.displayLayer.isReadyForDisplay {
+                if state != .live, clock.hasStarted, view.displayLayer.isReadyForDisplay {
                     state = .live
                     onLive()
+                }
+                if decoding.isStuck(showingPicture: state == .live, at: .now) {
+                    needsNewDecoder = true
+                    return connection.close()
                 }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
         defer {
             monitor.cancel()
+            NotificationCenter.default.removeObserver(failures)
             connection.close()
         }
         for try await packet in connection.packets { try enqueue(packet) }
@@ -103,32 +151,57 @@ final class LivePlayer {
         throw FrigateError.cameraUnavailable
     }
 
+    /// One damaged frame can leave iOS's decoder refusing every good one after it. Flushing
+    /// doesn't help, because the layer keeps the same decoder, so the layer has to go.
+    private func replaceDecoder() {
+        needsNewDecoder = false
+        synchronizer.removeRenderer(video, at: .invalid)
+        view.replaceDisplayLayer()
+        synchronizer.addRenderer(video)
+        onLayerChange()
+    }
+
     private func enqueue(_ packet: LivePacket) throws {
         lastPacket = .now
-        guard packet.isVideo else {
-            if clock.isRunning { audio?.enqueue(packet.buffer) }
-            return
+        if packet.isVideo {
+            if video.status == .failed || video.requiresFlushToResumeDecoding {
+                // Reconnecting gets a fresh keyframe at once instead of waiting for the next one.
+                throw FrigateError.cameraUnavailable
+            }
+            guard hasKeyframe || packet.isKeyframe else { return }
+            hasKeyframe = true
+            if packet.isKeyframe { decoding.noteKeyframe(at: .now) }
+            let time = timeline.place(video: packet.time.seconds)
+            if !timeline.hasAudio { updateClock(newest: time) }
+            video.enqueue(try packet.buffer.moved(to: time))
+        } else {
+            timeline.note(audio: packet.time.seconds)
+            // Sound arrives steadily even when video frames go missing, so it sets the pace.
+            updateClock(newest: packet.time.seconds)
+            audio?.enqueue(packet.buffer)
         }
-        if video.status == .failed || video.requiresFlushToResumeDecoding {
-            // Reconnecting gets a fresh keyframe at once instead of waiting for the next one.
-            throw FrigateError.cameraUnavailable
-        }
-        guard clock.isRunning || packet.isKeyframe else { return }
+    }
 
+    private func updateClock(newest: Double) {
         let now = synchronizer.currentTime().seconds
-        switch clock.advance(newest: packet.time.seconds, now: now, rate: synchronizer.rate) {
+        switch clock.advance(newest: newest, now: now, rate: synchronizer.rate) {
         case .keep:
             break
         case .setRate(let rate):
             synchronizer.rate = rate
-        case .jump(let time):
+        case .hold(let time):
+            audio?.flush()
+            synchronizer.setRate(0, time: CMTime(seconds: time, preferredTimescale: 90000))
+        case .play(let time):
+            synchronizer.setRate(1, time: CMTime(seconds: time, preferredTimescale: 90000))
+        case .skip(let time):
             audio?.flush()
             synchronizer.setRate(1, time: CMTime(seconds: time, preferredTimescale: 90000))
         }
-        video.enqueue(packet.buffer)
     }
 
     private func applyMute() {
+        clock.isAudible = !isMuted
         if isMuted {
             if let audio {
                 audio.isMuted = true
@@ -146,38 +219,6 @@ final class LivePlayer {
     }
 }
 
-/// Keeps playback a short, steady distance behind the newest frame.
-///
-/// Too close and Wi-Fi hiccups cause stutter; too far and it stops being live.
-struct LiveClock {
-    enum Action: Equatable {
-        case keep
-        case setRate(Float)
-        case jump(to: Double)
-    }
-
-    private(set) var isRunning = false
-    private(set) var target = 0.35
-
-    /// `newest` and `now` are positions in the stream, in seconds.
-    mutating func advance(newest: Double, now: Double, rate: Float) -> Action {
-        guard isRunning else {
-            isRunning = true
-            return .jump(to: newest - target)
-        }
-        let lead = newest - now
-        if lead < 0 {
-            // Ran dry, so allow a bit more slack from here on.
-            target = min(target + 0.15, 1)
-            return .jump(to: newest - target)
-        }
-        if rate == 0 || lead > 4 { return .jump(to: newest - target) }
-        if rate == 1, lead > target + 0.6 { return .setRate(1.1) }
-        if rate > 1, lead <= target { return .setRate(1) }
-        return .keep
-    }
-}
-
 /// Picture-in-picture needs the playback category even when silent, but a muted
 /// camera shouldn't interrupt music.
 enum AudioSession {
@@ -187,5 +228,15 @@ enum AudioSession {
             .playback, mode: .moviePlayback, options: audible ? [] : .mixWithOthers
         )
         try? session.setActive(true)
+    }
+}
+
+private extension CMSampleBuffer {
+    func moved(to seconds: Double) throws -> CMSampleBuffer {
+        try CMSampleBuffer(copying: self, withNewTiming: [CMSampleTimingInfo(
+            duration: .invalid,
+            presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 90000),
+            decodeTimeStamp: .invalid
+        )])
     }
 }
