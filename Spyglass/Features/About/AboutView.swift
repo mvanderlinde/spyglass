@@ -1,0 +1,45 @@
+import SwiftUI
+
+struct AboutView: View {
+    let client: FrigateClient
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var frigateVersion: String?
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("Spyglass", value: appVersion)
+                    LabeledContent("Frigate", value: frigateVersion ?? "–")
+                    LabeledContent("Server", value: client.server.displayName)
+                }
+                Section("Privacy") {
+                    Text("""
+                    Spyglass talks only to your Frigate server. It has no accounts, ads or \
+                    tracking, and your video is never sent anywhere else.
+                    """)
+                }
+                Section {
+                    Text("""
+                    Spyglass is an independent app. It isn't made or endorsed by the Frigate \
+                    project.
+                    """)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("About")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .task { frigateVersion = try? await client.version() }
+    }
+}

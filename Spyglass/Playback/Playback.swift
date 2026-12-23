@@ -102,7 +102,11 @@ final class Playback {
             do {
                 try await play(from: position)
             } catch {
-                if !Task.isCancelled { status = .failed(error.localizedDescription) }
+                if !Task.isCancelled {
+                    status = .failed(
+                        FrigateError.message(for: error, otherwise: .recordingUnavailable)
+                    )
+                }
             }
         }
     }

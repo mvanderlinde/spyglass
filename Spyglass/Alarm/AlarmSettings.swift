@@ -24,7 +24,22 @@ struct AlarmSettings: Codable, Equatable, Sendable {
     }
 
     private static func key(_ camera: Camera, _ server: FrigateServer) -> String {
-        "alarm.\(server.baseURL.absoluteString).\(camera.id)"
+        prefix(server) + camera.id
+    }
+
+    private static func prefix(_ server: FrigateServer) -> String {
+        "alarm.\(server.baseURL.absoluteString)."
+    }
+
+    /// Without this, giving the same server a new address would quietly turn every alarm off.
+    static func copyAll(
+        from old: FrigateServer, to new: FrigateServer, in defaults: UserDefaults = .standard
+    ) {
+        guard old.baseURL != new.baseURL else { return }
+        let prefix = prefix(old)
+        for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix(prefix) {
+            defaults.set(value, forKey: Self.prefix(new) + key.dropFirst(prefix.count))
+        }
     }
 }
 

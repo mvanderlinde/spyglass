@@ -1,42 +1,5 @@
 import AVFoundation
 
-enum FrigateError: LocalizedError, Equatable {
-    case hostNotFound
-    case unreachable(String)
-    case untrustedCertificate(fingerprint: String)
-    case loginRequired
-    case invalidCredentials
-    case http(Int)
-    case notFrigate
-    case cameraUnavailable
-    case recordingUnavailable
-
-    var errorDescription: String? {
-        switch self {
-        case .hostNotFound:
-            "Couldn't find a server with that name. Check the spelling, or use its IP address."
-        case .unreachable(let reason):
-            "Couldn't reach the server. \(reason)"
-        case .untrustedCertificate:
-            "The server's certificate isn't trusted."
-        case .loginRequired:
-            "This server needs a username and password."
-        case .invalidCredentials:
-            "That username or password isn't right."
-        case .http(429):
-            "Too many login attempts. Wait a minute, then try again."
-        case .http(let status):
-            "The server returned an error (\(status))."
-        case .notFrigate:
-            "Something answered at that address, but it doesn't look like Frigate."
-        case .cameraUnavailable:
-            "This camera isn't sending video."
-        case .recordingUnavailable:
-            "This recording couldn't be played."
-        }
-    }
-}
-
 struct Snapshot: Sendable {
     let data: Data
     /// Frigate sends its last saved frame when a camera is down.
@@ -255,10 +218,7 @@ actor FrigateClient {
             if let fingerprint = trust.rejectedFingerprint {
                 throw FrigateError.untrustedCertificate(fingerprint: fingerprint)
             }
-            if [.cannotFindHost, .dnsLookupFailed].contains(error.code) {
-                throw FrigateError.hostNotFound
-            }
-            throw FrigateError.unreachable(error.localizedDescription)
+            throw FrigateError(error, url: request.url)
         }
     }
 

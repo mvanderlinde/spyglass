@@ -22,12 +22,25 @@ final class AppModel {
         }
     }
 
-    /// Checks the server answers as Frigate, then remembers it.
+    /// The password saved for the current server.
+    var savedPassword: String? {
+        client.flatMap { passwords.password(for: Self.account($0.server)) }
+    }
+
+    /// Checks the server answers as Frigate, then remembers it. If there was one already,
+    /// this is a change to it, so its layouts and alarms are kept.
     func connect(to server: FrigateServer, password: String?) async throws {
         let candidate = try await FrigateClient.connect(to: server, password: password)
         let server = candidate.server
 
         try passwords.set(password, for: Self.account(server))
+        if let old = client?.server {
+            if Self.account(old) != Self.account(server) {
+                try? passwords.set(nil, for: Self.account(old))
+            }
+            WallLayouts.copy(from: old, to: server, in: defaults)
+            AlarmSettings.copyAll(from: old, to: server, in: defaults)
+        }
         defaults.set(try JSONEncoder().encode(server), forKey: Self.serverKey)
         client = candidate
     }

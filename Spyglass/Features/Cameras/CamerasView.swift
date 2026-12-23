@@ -6,18 +6,33 @@ struct CamerasView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.openURL) private var openURL
     @State private var cameras: [Camera] = []
     @State private var layouts: WallLayouts
     @State private var wall: LiveWall
     @State private var hasLoaded = false
-    @State private var errorMessage: String?
+    @State private var error: FrigateError?
+    @State private var sheet: SheetKind?
+    @State private var columnVisibility = NavigationSplitViewVisibility.detailOnly
+    @State private var compactColumn = NavigationSplitViewColumn.detail
     @State private var confirmsDisconnect = false
-    @State private var editing: WallLayout?
     @State private var path: [Camera] = []
     @State private var session: LiveSession?
     @Namespace private var transition
 
     private static let spacing: CGFloat = 10
+
+    private enum SheetKind: Identifiable {
+        case layout(WallLayout), connection, about
+        var id: String {
+            switch self {
+            case .layout(let layout): layout.id.uuidString
+            case .connection: "connection"
+            case .about: "about"
+            }
+        }
+    }
 
     init(client: FrigateClient) {
         self.client = client
@@ -28,21 +43,35 @@ struct CamerasView: View {
     private var shown: [Camera] { layouts.current.cameras(from: cameras) }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            grid
-                .overlay { placeholder }
-                .navigationTitle(layouts.current.name)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar }
-                .navigationDestination(for: Camera.self) { camera in
-                    if let session, session.player.camera == camera {
-                        CameraScreen(session: session, client: client)
-                            .navigationTransition(.zoom(sourceID: camera.id, in: transition))
-                    }
+        Group {
+            // Goes by device, because swapping these when a window is resized would stop the video.
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                NavigationSplitView(
+                    columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn
+                ) {
+                    CameraSidebar(
+                        layouts: layouts, cameras: cameras, selection: sidebarSelection,
+                        onSelect: select,
+                        onEdit: { sheet = .layout($0) }, onNew: newLayout
+                    )
+                } detail: {
+                    wallAndCamera
                 }
+                .navigationSplitViewStyle(.balanced)
+            } else {
+                wallAndCamera
+            }
         }
-        .sheet(item: $editing) { layout in
-            LayoutEditor(cameras: cameras, layouts: layouts, layout: layout)
+        .sheet(item: $sheet) { kind in
+            switch kind {
+            case .layout(let layout):
+                LayoutEditor(cameras: cameras, layouts: layouts, layout: layout)
+            case .connection:
+                SetupView(editing: client.server)
+                    .presentationDragIndicator(.visible)
+            case .about:
+                AboutView(client: client)
+            }
         }
         .confirmationDialog(
             "Disconnect from \(client.server.displayName)?",
@@ -53,13 +82,19 @@ struct CamerasView: View {
         } message: {
             Text("The saved address and login will be removed from this device.")
         }
-        .task { await load() }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await load()
+            // The server or network may only be away for a moment.
+            while let error, error.isTemporary, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                if !Task.isCancelled { await load() }
+            }
+        }
         .onAppear {
-            UIApplication.shared.isIdleTimerDisabled = true
             if path.isEmpty { wall.resume() }
         }
         .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
             session?.end()
             wall.end()
         }
@@ -71,6 +106,40 @@ struct CamerasView: View {
             default: break
             }
         }
+    }
+
+    private var wallAndCamera: some View {
+        NavigationStack(path: $path) {
+            grid
+                .overlay { placeholder }
+                .navigationTitle(layouts.current.name)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { toolbar }
+                .navigationDestination(for: Camera.self) { camera in
+                    if let session, session.player.camera == camera {
+                        CameraScreen(session: session, client: client)
+                            .id(camera.id)
+                            .navigationTransition(.zoom(sourceID: camera.id, in: transition))
+                    }
+                }
+        }
+    }
+
+    private var sidebarSelection: SidebarItem? {
+        // In a narrow window the sidebar is a page of links, with nothing selected.
+        if sizeClass == .compact { return nil }
+        return path.first.map { .camera($0.id) } ?? .layout(layouts.current.id)
+    }
+
+    private func select(_ item: SidebarItem) {
+        switch item {
+        case .layout(let id):
+            path = []
+            layouts.selectedID = id
+        case .camera(let id):
+            if let camera = cameras.first(where: { $0.id == id }) { open(camera) }
+        }
+        compactColumn = .detail
     }
 
     // MARK: - Grid
@@ -156,11 +225,9 @@ struct CamerasView: View {
                 }
                 Divider()
                 Button("Edit This Layout", systemImage: "slider.horizontal.3") {
-                    editing = layouts.current
+                    sheet = .layout(layouts.current)
                 }
-                Button("New Layout", systemImage: "plus") {
-                    editing = WallLayout(name: "", cameraIDs: shown.map(\.id))
-                }
+                Button("New Layout", systemImage: "plus", action: newLayout)
             }
             .disabled(cameras.isEmpty)
             .accessibilityIdentifier("wall.layouts")
@@ -171,26 +238,36 @@ struct CamerasView: View {
                     Button("Reload Cameras", systemImage: "arrow.clockwise") {
                         Task { await load() }
                     }
+                    Button("Edit Connection", systemImage: "network") { sheet = .connection }
                     Button("Disconnect", systemImage: "xmark.circle", role: .destructive) {
                         confirmsDisconnect = true
                     }
                 }
+                Button("About Spyglass", systemImage: "info.circle") { sheet = .about }
             }
         }
     }
 
     @ViewBuilder private var placeholder: some View {
         if shown.isEmpty {
-            if let errorMessage {
+            if let error {
                 ContentUnavailableView {
                     Label("Can't Load Cameras", systemImage: "wifi.exclamationmark")
                 } description: {
-                    Text(errorMessage)
+                    Text(error.localizedDescription)
                 } actions: {
-                    Button("Try Again") { Task { await load() } }
+                    if error == .noLocalNetwork {
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                openURL(url)
+                            }
+                        }
                         .glassButton(prominent: true)
-                    Button("Disconnect") { confirmsDisconnect = true }
-                        .glassButton()
+                    }
+                    Button("Try Again") { Task { await load() } }
+                        .glassButton(prominent: !error.needsNewConnection && error != .noLocalNetwork)
+                    Button("Edit Connection") { sheet = .connection }
+                        .glassButton(prominent: error.needsNewConnection)
                 }
             } else if hasLoaded {
                 ContentUnavailableView(
@@ -220,7 +297,11 @@ struct CamerasView: View {
             self.session = session
         }
         if wasAudible { session?.player.isMuted = false }
-        if path.isEmpty { path = [camera] }
+        if path != [camera] { path = [camera] }
+    }
+
+    private func newLayout() {
+        sheet = .layout(WallLayout(name: "", cameraIDs: shown.map(\.id)))
     }
 
     private func toggleSound(_ camera: Camera) {
@@ -231,13 +312,17 @@ struct CamerasView: View {
 
     private func load() async {
         do {
-            cameras = try await client.cameras()
-            errorMessage = nil
+            let loaded = try await client.cameras()
+            error = nil
             hasLoaded = true
+            guard loaded != cameras else { return }
+            cameras = loaded
+            // A camera whose stream changed has a new player that needs starting.
+            if path.isEmpty, scenePhase == .active { wall.resume() }
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = error.localizedDescription
+            self.error = error as? FrigateError ?? .unreachable(error.localizedDescription)
         }
     }
 }

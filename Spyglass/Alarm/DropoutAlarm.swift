@@ -1,3 +1,4 @@
+import Accessibility
 import AVFoundation
 import Observation
 import UIKit
@@ -195,6 +196,7 @@ final class DropoutAlarm {
 
     /// Explains the noise on the lock screen. The alarm itself makes the sound.
     private func notify(_ dropout: Dropout) {
+        AccessibilityNotification.Announcement(dropout.title).post()
         guard UIApplication.shared.applicationState != .active else { return }
         let content = UNMutableNotificationContent()
         content.title = dropout.title

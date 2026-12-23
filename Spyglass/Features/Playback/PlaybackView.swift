@@ -20,12 +20,14 @@ struct PlaybackView: View {
                 }
                 .aspectRatio(playback.camera.aspectRatio, contentMode: .fit)
         }
-        .background(.black)
-        .ignoresSafeArea()
+        .fillsScreenBesideSidebar()
         .accessibilityElement()
         .accessibilityLabel(playback.camera.displayName)
         .accessibilityValue(status)
         .accessibilityIdentifier("playback.video")
+        .accessibilityAction(named: showsControls ? "Hide Controls" : "Show Controls") {
+            showsControls.toggle()
+        }
         .overlay { message }
         .overlay(alignment: .bottom) {
             if showsControls { panel.transition(.opacity) }
@@ -82,29 +84,37 @@ struct PlaybackView: View {
 
     private var panel: some View {
         VStack(spacing: 10) {
-            HStack {
-                dayMenu
-                Spacer()
-                Text(date, format: .dateTime.hour().minute().second())
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .accessibilityIdentifier("playback.time")
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    dayMenu
+                    Spacer()
+                    time
+                }
+                VStack {
+                    dayMenu
+                    time
+                }
             }
-            RecordingTimeline(playback: playback).frame(height: 64)
+            RecordingTimeline(playback: playback)
             HStack(spacing: 0) {
                 speedMenu
                 Spacer(minLength: 0)
                 button("Back 10 Seconds", "gobackward.10") { playback.skip(-10) }
+                    .keyboardShortcut(.leftArrow, modifiers: [])
                 button(playback.isPlaying ? "Pause" : "Play",
                        playback.isPlaying ? "pause.fill" : "play.fill", font: .title) {
                     playback.togglePlaying()
                 }
+                .keyboardShortcut(.space, modifiers: [])
                 .accessibilityIdentifier("playback.play")
                 button("Forward 10 Seconds", "goforward.10") { playback.skip(10) }
+                    .keyboardShortcut(.rightArrow, modifiers: [])
                 Spacer(minLength: 0)
                 button(playback.isMuted ? "Turn Sound On" : "Turn Sound Off",
                        playback.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill") {
                     playback.isMuted.toggle()
                 }
+                .keyboardShortcut("m", modifiers: [])
                 button("Picture in Picture",
                        playback.pictureInPicture.isActive ? "pip.exit" : "pip.enter") {
                     playback.pictureInPicture.toggle()
@@ -113,10 +123,18 @@ struct PlaybackView: View {
             }
         }
         .padding(16)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .frame(maxWidth: 720)
         .glassSurface(in: .rect(cornerRadius: 28))
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
+    }
+
+    private var time: some View {
+        Text(date, format: .dateTime.hour().minute().second())
+            .font(.title3.weight(.semibold).monospacedDigit())
+            .lineLimit(1)
+            .accessibilityIdentifier("playback.time")
     }
 
     /// Goes to the same time on another day.
@@ -127,7 +145,7 @@ struct PlaybackView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(Self.name(of: date))
+                Text(Self.name(of: date)).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.caption)
             }
             .font(.headline)
@@ -150,6 +168,7 @@ struct PlaybackView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityLabel("Speed")
         .accessibilityValue(Self.label(for: playback.speed))
     }
@@ -165,7 +184,7 @@ struct PlaybackView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .iconButtonText(title, symbol: symbol)
     }
 
     private func time(on day: Date) -> Double {

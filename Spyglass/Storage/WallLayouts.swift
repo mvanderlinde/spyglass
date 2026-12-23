@@ -48,7 +48,7 @@ final class WallLayouts {
 
     init(server: FrigateServer, defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        key = "layouts.\(server.baseURL.absoluteString)"
+        key = Self.key(server)
         if let data = defaults.data(forKey: key),
            let saved = try? JSONDecoder().decode(Saved.self, from: data), !saved.layouts.isEmpty {
             layouts = saved.layouts
@@ -58,6 +58,18 @@ final class WallLayouts {
             layouts = [all]
             selectedID = all.id
         }
+    }
+
+    private static func key(_ server: FrigateServer) -> String {
+        "layouts.\(server.baseURL.absoluteString)"
+    }
+
+    /// Keeps the user's layouts when the same server gets a new address.
+    static func copy(
+        from old: FrigateServer, to new: FrigateServer, in defaults: UserDefaults = .standard
+    ) {
+        guard old.baseURL != new.baseURL, let saved = defaults.data(forKey: key(old)) else { return }
+        defaults.set(saved, forKey: key(new))
     }
 
     var current: WallLayout {

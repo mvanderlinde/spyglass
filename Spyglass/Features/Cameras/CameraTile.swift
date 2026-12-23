@@ -76,7 +76,10 @@ struct CameraTile: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
                 .glassSurface(in: .capsule)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .padding(8)
+                // Leaves room for the sound button.
+                .padding(.trailing, player.stream == nil ? 0 : 40)
             }
             .contentShape(.rect(cornerRadius: 20))
     }
@@ -93,8 +96,9 @@ struct CameraTile: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(
-            "\(player.isMuted ? "Turn Sound On" : "Turn Sound Off"), \(camera.displayName)"
+        .iconButtonText(
+            "\(player.isMuted ? "Turn Sound On" : "Turn Sound Off"), \(camera.displayName)",
+            symbol: player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill"
         )
         .accessibilityIdentifier("sound.\(camera.id)")
     }

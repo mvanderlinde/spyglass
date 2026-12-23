@@ -49,6 +49,16 @@ struct ZoomableView<Content: View>: View {
     }
 }
 
+extension View {
+    /// Uses the whole screen, but on iPad stays clear of the sidebar, which would cover video.
+    func fillsScreenBesideSidebar() -> some View {
+        ignoresSafeArea(
+            edges: UIDevice.current.userInterfaceIdiom == .pad ? .vertical : .all
+        )
+        .background(Color.black.ignoresSafeArea())
+    }
+}
+
 struct Zoom: Equatable {
     static var limits: ClosedRange<CGFloat> { 1 ... 6 }
 

@@ -10,7 +10,8 @@ SwiftUI, Swift 6, iOS/iPadOS 18 or later (Liquid Glass on 26). No third-party de
 - [x] **2. Live player:** low-latency video with audio and picture-in-picture
 - [x] **3. Live wall:** several live cameras at once, with saved layouts
 - [x] **4. Playback:** timeline with preview scrubbing
-- [ ] **5. Polish:** iPad layouts, accessibility, app icon
+- [x] **5. Polish:** iPad sidebar, accessibility, clearer errors, editing a connection
+- [ ] **6. Release:** TestFlight, then the App Store
 
 ## Alarm
 

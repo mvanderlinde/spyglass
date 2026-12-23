@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Says which camera dropped out, over whatever else is on screen.
 struct DropoutBanner: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var alarm: DropoutAlarm { .shared }
 
     var body: some View {
@@ -12,10 +13,12 @@ struct DropoutBanner: View {
                         ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                         .font(.title2)
                         .foregroundStyle(dropout.ended == nil ? .red : .green)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(dropout.title).font(.headline)
                         Text(dropout.detail).font(.footnote).foregroundStyle(.secondary)
                     }
+                    .accessibilityElement(children: .combine)
                     Spacer(minLength: 0)
                     if dropout.ended != nil || dropout.isRinging {
                         Button(dropout.ended == nil ? "Silence" : "OK") { alarm.silence(dropout) }
@@ -25,7 +28,9 @@ struct DropoutBanner: View {
                 }
                 .padding(14)
                 .glassSurface(in: .rect(cornerRadius: 24))
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .transition(
+                    reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
+                )
             }
         }
         .frame(maxWidth: 520)

@@ -26,12 +26,14 @@ struct CameraView: View {
             }
             .aspectRatio(camera.aspectRatio, contentMode: .fit)
         }
-        .background(.black)
-        .ignoresSafeArea()
+        .fillsScreenBesideSidebar()
         .accessibilityElement()
         .accessibilityLabel(camera.displayName)
         .accessibilityValue(status.text)
         .accessibilityIdentifier("live.video")
+        .accessibilityAction(named: showsControls ? "Hide Controls" : "Show Controls") {
+            showsControls.toggle()
+        }
         .overlay(alignment: .bottom) {
             if showsControls { controls.transition(.opacity) }
         }
@@ -101,6 +103,7 @@ struct CameraView: View {
                             symbol: player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
                             isOn: !player.isMuted
                         ) { player.isMuted.toggle() }
+                            .keyboardShortcut("m", modifiers: [])
                             .accessibilityIdentifier("live.sound")
                         ControlButton(
                             title: "Picture in Picture",
@@ -183,6 +186,6 @@ private struct ControlButton: View {
         }
         .buttonStyle(.plain)
         .glassSurface(in: .circle, interactive: true)
-        .accessibilityLabel(title)
+        .iconButtonText(title, symbol: symbol)
     }
 }

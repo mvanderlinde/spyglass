@@ -116,6 +116,92 @@ final class SetupFlowTests: XCTestCase {
         waitFor("Live", app.descendants(matching: .any)["live.video"])
     }
 
+    /// Runs Apple's own checks on each screen, and shows them all at the largest text size.
+    func testAccessibility() throws {
+        guard let host = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"] else {
+            throw XCTSkip("No server given")
+        }
+        let app = XCUIApplication()
+        connect(app, to: host)
+        app.terminate()
+        app.launchArguments = [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        let tiles = connect(app, to: host)
+        waitFor("Live", tiles.firstMatch)
+        capture("a1-wall")
+        try audit(app, "wall")
+
+        app.buttons["Server"].firstMatch.tap()
+        capture("a0-menu")
+        app.buttons["Edit Connection"].tap()
+        XCTAssertTrue(app.textFields["setup.address"].waitForExistence(timeout: 5))
+        capture("a2-connection")
+        XCTAssertTrue(app.buttons["setup.cancel"].exists)
+        try audit(app, "connection")
+        // The same address should connect again and bring the wall back.
+        app.buttons["setup.connect"].tap()
+        XCTAssertTrue(app.textFields["setup.address"].waitForNonExistence(timeout: 15))
+        waitFor("Live", tiles.firstMatch)
+
+        tiles.firstMatch.tap()
+        waitFor("Live", app.descendants(matching: .any)["live.video"])
+        capture("a3-live")
+        try audit(app, "live")
+        app.buttons["live.recordings"].tap()
+        waitFor("Playing", app.descendants(matching: .any)["playback.video"])
+        capture("a4-playback")
+        try audit(app, "playback")
+    }
+
+    /// Goes straight from one camera to another using the iPad sidebar.
+    func testSidebar() throws {
+        guard let host = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"] else {
+            throw XCTSkip("No server given")
+        }
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad only") }
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        connect(app, to: host)
+        let rows = app.buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar.'"))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2)
+        capture("b1-sidebar")
+
+        let video = app.descendants(matching: .any)["live.video"]
+        for index in 0 ..< min(rows.count, 2) {
+            let name = rows.element(boundBy: index).label
+            rows.element(boundBy: index).tap()
+            wait(for: [expectation(
+                for: NSPredicate(format: "label == %@ AND value == 'Live'", name),
+                evaluatedWith: video
+            )], timeout: 20)
+        }
+        capture("b2-camera")
+        app.buttons["All Cameras"].firstMatch.tap()
+        waitFor("Live", app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'camera.'")).firstMatch)
+        capture("b3-wall")
+    }
+
+    private func audit(_ app: XCUIApplication, _ screen: String) throws {
+        // Contrast can't be judged over moving video, and text over the video stops growing
+        // on purpose before it covers the picture.
+        var checks: XCUIAccessibilityAuditType = [
+            .elementDetection, .hitRegion, .sufficientElementDescription, .textClipped, .trait,
+        ]
+        // On iPad this finds the dimmed wall behind the sheet, which is rightly out of reach.
+        if screen == "connection" { checks.remove(.elementDetection) }
+        try app.performAccessibilityAudit(for: checks) { issue in
+            print("AUDIT \(screen): \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.detailedDescription)")
+            return false
+        }
+    }
+
     @discardableResult
     private func connect(_ app: XCUIApplication, to host: String) -> XCUIElementQuery {
         app.launch()

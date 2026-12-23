@@ -1,13 +1,21 @@
 import SwiftUI
 
+/// Connects to a server, or changes how the current one is reached.
 struct SetupView: View {
+    /// Starts from these details when changing a connection.
+    var editing: FrigateServer?
+
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var address = ""
     @State private var username = ""
     @State private var password = ""
     @State private var needsLogin = false
     @State private var isConnecting = false
+    @State private var error: FrigateError?
     @State private var errorMessage: String?
     @State private var pendingFingerprint: String?
     @FocusState private var focus: Field?
@@ -25,8 +33,20 @@ struct SetupView: View {
                         .foregroundStyle(.orange)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("setup.error")
+                    if error == .noLocalNetwork {
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                openURL(url)
+                            }
+                        }
+                        .glassButton()
+                    }
                 }
                 connectButton
+                if editing != nil {
+                    Button("Cancel") { dismiss() }
+                        .accessibilityIdentifier("setup.cancel")
+                }
             }
             .frame(maxWidth: 440)
             .padding(24)
@@ -36,6 +56,11 @@ struct SetupView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .background { SetupBackground() }
+        .onAppear(perform: fillIn)
+        .onChange(of: scenePhase) { _, phase in
+            // Back from allowing local network access, either in iOS's question or Settings.
+            if phase == .active, error == .noLocalNetwork { connect() }
+        }
         .animation(.smooth, value: needsLogin)
         .animation(.smooth, value: errorMessage)
         .alert(
@@ -68,8 +93,9 @@ struct SetupView: View {
                 .accessibilityHidden(true)
             Text("Spyglass")
                 .font(.largeTitle.bold())
-            Text("Connect to your Frigate server")
+            Text(editing == nil ? "Connect to your Frigate server" : "Edit your connection")
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
     }
 
@@ -126,29 +152,46 @@ struct SetupView: View {
         .accessibilityIdentifier("setup.connect")
     }
 
+    private func fillIn() {
+        guard let editing, address.isEmpty else { return }
+        address = editing.baseURL.absoluteString
+        username = editing.username ?? ""
+        password = model.savedPassword ?? ""
+        needsLogin = editing.username != nil
+    }
+
+    private func show(_ error: any Error) {
+        self.error = error as? FrigateError
+        errorMessage = error.localizedDescription
+        AccessibilityNotification.Announcement(error.localizedDescription).post()
+    }
+
     private func connect(trusting fingerprint: String? = nil) {
         guard !isConnecting else { return }
         guard let url = FrigateServer.parseAddress(address) else {
-            errorMessage = "That address doesn't look right."
+            error = nil
+            errorMessage = "That address doesn't look right. Try something like 192.168.1.10."
             return
         }
         focus = nil
+        error = nil
         errorMessage = nil
         isConnecting = true
         let server = FrigateServer(
             baseURL: url,
             username: needsLogin ? username : nil,
-            trustedFingerprint: fingerprint
+            trustedFingerprint: fingerprint ?? editing?.trustedFingerprint
         )
         Task {
             defer { isConnecting = false }
             do {
                 try await model.connect(to: server, password: needsLogin ? password : nil)
+                if editing != nil { dismiss() }
             } catch FrigateError.untrustedCertificate(let fingerprint) {
                 pendingFingerprint = fingerprint
             } catch {
                 if error as? FrigateError == .loginRequired { needsLogin = true }
-                errorMessage = error.localizedDescription
+                show(error)
             }
         }
     }

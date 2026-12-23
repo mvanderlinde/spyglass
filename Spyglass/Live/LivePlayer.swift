@@ -114,7 +114,9 @@ final class LivePlayer {
                     try await self?.play(stream) { failures = 0 }
                 } catch {
                     guard !Task.isCancelled, let self else { return }
-                    state = .reconnecting(error.localizedDescription)
+                    state = .reconnecting(
+                        FrigateError.message(for: error, otherwise: .connectionLost)
+                    )
                 }
                 failures += 1
                 try? await Task.sleep(for: .seconds(min(4, 1 << min(failures - 1, 2))))

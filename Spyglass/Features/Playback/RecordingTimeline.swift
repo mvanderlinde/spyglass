@@ -10,7 +10,9 @@ struct RecordingTimeline: View {
     @State private var pinchStart: Double?
     @State private var dragStart: Double?
 
-    private static let labelHeight = 18.0
+    @ScaledMetric(relativeTo: .caption2) private var labelHeight = 18.0
+    /// The least room between labels.
+    @ScaledMetric(relativeTo: .caption2) private var labelSpacing = 70.0
     private static let spans = 600.0 ... 86400.0
 
     var body: some View {
@@ -24,7 +26,7 @@ struct RecordingTimeline: View {
             }
             .overlay {
                 Capsule().fill(.white).frame(width: 3).shadow(radius: 2)
-                    .padding(.top, Self.labelHeight)
+                    .padding(.top, labelHeight)
             }
             .contentShape(.rect)
             .gesture(drag(width: geometry.size.width))
@@ -34,6 +36,7 @@ struct RecordingTimeline: View {
             })
             .task(id: scale.hours) { await playback.store.load(scale.hours) }
         }
+        .frame(height: labelHeight + 46)
         .accessibilityElement()
         .accessibilityLabel("Timeline")
         .accessibilityValue(
@@ -78,7 +81,6 @@ struct RecordingTimeline: View {
         _ hours: [Int: RecordedHour], _ scale: TimelineScale,
         in context: inout GraphicsContext, size: CGSize
     ) {
-        let labelHeight = Self.labelHeight
         let track = CGRect(x: 0, y: labelHeight, width: size.width, height: size.height - labelHeight)
         let step = 3.0
 
@@ -100,7 +102,11 @@ struct RecordingTimeline: View {
             for review in hours[index]?.reviews ?? [] {
                 let from = scale.x(of: review.start)
                 let to = scale.x(of: review.end ?? Playback.now)
-                let rect = CGRect(x: from, y: track.minY, width: max(to - from, 3), height: 4)
+                let rect = CGRect(
+                    x: from, y: track.minY, width: max(to - from, 3),
+                    // Alerts are taller too, for anyone who can't tell the colors apart.
+                    height: review.isAlert ? 7 : 4
+                )
                 context.fill(
                     Path(roundedRect: rect, cornerRadius: 2),
                     with: .color(review.isAlert ? .red : .orange)
@@ -110,7 +116,7 @@ struct RecordingTimeline: View {
 
         for tick in scale.ticks(offsetFromGMT: TimeZone.current.secondsFromGMT(
             for: Date(timeIntervalSince1970: scale.center)
-        )) {
+        ), spacing: labelSpacing) {
             let x = scale.x(of: tick)
             context.fill(
                 Path(CGRect(x: x, y: track.minY, width: 0.5, height: track.height)),
@@ -158,10 +164,10 @@ struct TimelineScale: Equatable {
     }
 
     /// Round local times, far enough apart for their labels to fit.
-    func ticks(offsetFromGMT: Int) -> [Double] {
+    func ticks(offsetFromGMT: Int, spacing: Double = 70) -> [Double] {
         guard width > 0 else { return [] }
         let steps = [60.0, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200]
-        let step = steps.first { $0 / span * width >= 70 } ?? 86400
+        let step = steps.first { $0 / span * width >= spacing } ?? 86400
         let offset = Double(offsetFromGMT)
         let first = ((time(at: 0) + offset) / step).rounded(.up) * step - offset
         return Array(stride(from: first, through: time(at: width), by: step))

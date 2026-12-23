@@ -78,3 +78,33 @@ struct FrigateClientTests {
         }
     }
 }
+
+struct FrigateErrorTests {
+    private func error(_ code: URLError.Code) -> FrigateError {
+        FrigateError(URLError(code), url: URL(string: "http://home:5000/api/version"))
+    }
+
+    @Test func explainsNetworkProblems() {
+        #expect(error(.cannotFindHost) == .hostNotFound)
+        #expect(error(.notConnectedToInternet) == .noLocalNetwork)
+        #expect(error(.cannotConnectToHost) == .refused(port: 5000))
+        #expect(error(.cannotConnectToHost).localizedDescription.contains("port 5000"))
+        #expect(error(.appTransportSecurityRequiresSecureConnection) == .needsHTTPS)
+    }
+
+    @Test func neverRepeatsABadLoginByItself() {
+        #expect(!FrigateError.invalidCredentials.isTemporary)
+        #expect(!FrigateError.loginRequired.isTemporary)
+        #expect(!FrigateError.http(429).isTemporary)
+        #expect(FrigateError.timedOut.isTemporary)
+        #expect(FrigateError.http(502).isTemporary)
+    }
+
+    @Test func hidesTechnicalErrors() {
+        let socket = NSError(domain: NSPOSIXErrorDomain, code: 57)
+        #expect(FrigateError.message(for: socket, otherwise: .connectionLost)
+            == FrigateError.connectionLost.localizedDescription)
+        #expect(FrigateError.message(for: FrigateError.timedOut, otherwise: .connectionLost)
+            == FrigateError.timedOut.localizedDescription)
+    }
+}
