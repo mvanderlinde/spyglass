@@ -49,10 +49,11 @@ final class SetupFlowTests: XCTestCase {
         alarm.tap()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
-        XCTAssertTrue(app.buttons["alarm.test"].waitForExistence(timeout: 5))
+        let threshold = app.descendants(matching: .any)["alarm.seconds"].firstMatch
+        XCTAssertTrue(threshold.waitForExistence(timeout: 5))
         capture("7-alarm")
         app.switches["alarm.on"].switches.firstMatch.tap()
-        XCTAssertTrue(app.buttons["alarm.test"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(threshold.waitForNonExistence(timeout: 5))
         app.buttons["alarm.done"].tap()
 
         XCUIDevice.shared.press(.home)
