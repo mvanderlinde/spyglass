@@ -68,7 +68,7 @@ The UI tests take no screenshots of the cameras unless `TEST_RUNNER_SPYGLASS_SCR
 
 Bug reports and suggestions are welcome. This is a small project looked after in spare time, so
 replies can be slow and not every change will be accepted. Please open an issue before starting
-on anything big. Leave passwords, server addresses and pictures from your cameras out of issues.
+on anything big. Issues are public, so leave out passwords and server addresses.
 
 ## Licence
 
