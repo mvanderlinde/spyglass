@@ -18,26 +18,29 @@ struct AlarmSettingsView: View {
                     Toggle("Alarm", isOn: $settings.isOn)
                         .accessibilityIdentifier("alarm.on")
                 } footer: {
-                    Text("""
-                    Sounds an alarm if \(camera.displayName) drops out while it's playing live. \
-                    To keep it working with the screen locked, open this camera and turn its \
-                    sound on first.
-                    """)
+                    Text("Sounds an alarm if \(camera.displayName) disconnects while being viewed live.")
                 }
                 if settings.isOn {
                     Section {
                         Stepper(value: $settings.seconds, in: AlarmSettings.secondsRange, step: 5) {
-                            LabeledContent("Sound After") {
+                            LabeledContent("Threshold") {
                                 Text("\(settings.seconds) seconds").monospacedDigit()
                             }
                         }
                         .accessibilityIdentifier("alarm.seconds")
-                        Toggle("Include Lost Sound", isOn: $settings.includesSound)
                     } footer: {
                         Text("""
-                        Pauses of a few seconds are normal on Wi-Fi, so a very short time may \
-                        cause false alarms. Lost sound only counts while you're listening, and \
-                        a quiet room doesn't set it off.
+                        How long the stream needs to disconnect before the alarm sounds. Pauses \
+                        or gaps of a few seconds are normal on Wi-Fi, so a very short threshold \
+                        may cause false alarms.
+                        """)
+                    }
+                    Section {
+                        Toggle("Trigger for Audio Loss", isOn: $settings.includesSound)
+                    } footer: {
+                        Text("""
+                        Triggers the alarm if the audio feed drops off for longer than the \
+                        threshold, even if the video feed is still working.
                         """)
                     }
                     Section {
