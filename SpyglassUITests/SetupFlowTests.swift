@@ -277,6 +277,71 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertTrue(demo.waitForExistence(timeout: 5))
     }
 
+    /// Takes the App Store pictures, all of the demo's drawn cameras. `Tools/store-images.sh` runs it.
+    func testStorePictures() throws {
+        guard let zone = ProcessInfo.processInfo.environment["SPYGLASS_STORE_ZONE"] else {
+            throw XCTSkip("Not taking App Store pictures")
+        }
+        continueAfterFailure = false
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchEnvironment["TZ"] = zone
+        app.launch()
+        let demo = app.buttons["setup.demo"]
+        if !demo.waitForExistence(timeout: 5) { leave(app) }
+        demo.tap()
+        // Turning it any earlier makes the menu miss its tap.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: 2)
+        }
+
+        let tiles = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'camera.'"))
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10))
+        for index in 0 ..< 4 { waitFor("Live", tiles.element(boundBy: index)) }
+        Thread.sleep(forTimeInterval: 3)
+        show("s1-wall")
+
+        let video = app.descendants(matching: .any)["live.video"]
+        app.descendants(matching: .any)["camera.garden"].tap()
+        waitFor("Live", video)
+        app.buttons["live.sound"].tap()
+        XCTAssertTrue(app.buttons["live.talk"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 3)
+        show("s2-live")
+
+        app.buttons["live.recordings"].tap()
+        let playback = app.descendants(matching: .any)["playback.video"]
+        waitFor("Playing", playback)
+        let timeline = app.descendants(matching: .any)["playback.timeline"]
+        let from = timeline.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6))
+        let to = timeline.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6))
+        from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 1)
+        waitFor("Playing", playback)
+        Thread.sleep(forTimeInterval: 4)
+        show("s3-recordings")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["camera.nursery"].tap()
+        waitFor("Live", video)
+        app.buttons["live.alarm"].tap()
+        let isOn = app.switches["alarm.on"]
+        XCTAssertTrue(isOn.waitForExistence(timeout: 5))
+        if isOn.value as? String == "0" { isOn.switches.firstMatch.tap() }
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        Thread.sleep(forTimeInterval: 2)
+        show("s4-alarm")
+        app.buttons["alarm.done"].tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10))
+        leave(app)
+    }
+
     private func leave(_ app: XCUIApplication) {
         app.buttons["Server"].firstMatch.tap()
         let names = NSPredicate(format: "label IN {'Leave Demo', 'Disconnect'}")

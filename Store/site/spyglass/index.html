@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Spyglass for Frigate</title>
+	<style>
+		:root { color-scheme: light dark; }
+		body { font: 18px/1.6 -apple-system, system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 3rem 1.25rem; }
+		h1 { line-height: 1.2; }
+		h2 { margin-top: 2.5rem; font-size: 1.25rem; }
+		a { color: light-dark(#14707f, #5cc4d4); }
+		footer { margin-top: 3rem; font-size: .85rem; opacity: .7; }
+	</style>
+</head>
+<body>
+	<h1>Spyglass for Frigate</h1>
+	<p>A free viewer for your Frigate cameras on iPhone and iPad: live with sound, side by side, with recordings you can scrub through.</p>
+
+	<h2>Get help</h2>
+	<p>Email <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. It helps to include your iOS and Frigate versions.</p>
+
+	<h2>It can't find my server</h2>
+	<p>Check that your device is on the same network, and that Local Network is on for Spyglass in Settings &rsaquo; Privacy &amp; Security. Typing just a host name or IP address uses port 5000. For Frigate's secure port, add <code>:8971</code> and use your Frigate login.</p>
+
+	<h2>There's no sound</h2>
+	<p>The camera has to send sound, and its live stream in Frigate has to include it.</p>
+
+	<h2>There's no microphone button</h2>
+	<p>It only appears for cameras with a speaker that go2rtc can send sound to. Port 8554 on your server also has to be reachable from your device. What you say isn't encrypted on its way to your server, so only use it on a network you trust.</p>
+
+	<h2>The alarm didn't sound with my device locked</h2>
+	<p>Open the camera and turn its sound on before locking. iOS only keeps the app running while it's playing sound. Alarms depend on your network, device and server, so don't rely on them as your only way of watching over a person or property.</p>
+
+	<p><a href="privacy.html">Privacy policy</a></p>
+	<footer>Spyglass is an independent app, not made or endorsed by Frigate, Inc. Frigate is a trademark of Frigate, Inc.<br>&copy; 2026 <a href="/">Bright Harbour Ventures</a></footer>
+</body>
+</html>
