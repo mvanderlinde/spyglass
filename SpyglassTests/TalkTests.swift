@@ -137,6 +137,22 @@ struct TalkTests {
         #expect(server.sound.prefix(4) == Data([0x24, 4, 0, 172]))
     }
 
+    @Test func demoUsesTheMicrophoneButSendsNothing() async throws {
+        let voice = FakeVoice(), camera = DemoServer.cameras[0]
+        let client = FrigateClient(server: DemoServer.server, password: nil)
+        let player = LivePlayer(camera: camera, stream: camera.id, client: client)
+        let talk = Talk(player: player, client: client) { voice }
+        await talk.checkAvailability()
+        #expect(talk.isAvailable)
+        talk.begin()
+        try await wait { talk.state == .talking }
+        try await Task.sleep(for: .milliseconds(500))
+        talk.end()
+        try await wait { talk.state == .idle }
+        #expect(!voice.isRunning)
+        #expect(talk.notice == "In the demo, nobody hears you")
+    }
+
     @Test func quickTapExplainsAndSendsNothing() async throws {
         let server = try SpeakerServer(), voice = FakeVoice()
         defer { server.close() }

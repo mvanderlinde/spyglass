@@ -1,11 +1,9 @@
 import Foundation
 
-/// A live view socket, delivering frames as they arrive.
+/// A camera's live view, delivering frames as they arrive.
 struct LiveConnection: Sendable {
     let packets: AsyncThrowingStream<LivePacket, any Error>
-    private let socket: URLSessionWebSocketTask
-
-    func close() { socket.cancel(with: .goingAway, reason: nil) }
+    let close: @Sendable () -> Void
 
     /// Formats the app can play. go2rtc leaves out any track that doesn't match.
     private static let codecs = [
@@ -20,6 +18,10 @@ struct LiveConnection: Sendable {
     static func open(
         from client: FrigateClient, stream: String
     ) async throws -> LiveConnection {
+        if client.server.isDemo {
+            // Nothing to close: it ends when nobody is reading.
+            return LiveConnection(packets: DemoLive.packets(from: stream), close: {})
+        }
         let socket = try await client.liveSocket(for: stream)
         let packets = AsyncThrowingStream<LivePacket, any Error> { continuation in
             let task = Task {
@@ -57,6 +59,6 @@ struct LiveConnection: Sendable {
                 socket.cancel(with: .goingAway, reason: nil)
             }
         }
-        return LiveConnection(packets: packets, socket: socket)
+        return LiveConnection(packets: packets) { socket.cancel(with: .goingAway, reason: nil) }
     }
 }

@@ -47,6 +47,7 @@ actor FrigateClient {
     }
 
     func version() async throws -> String {
+        if server.isDemo { return "Demo" }
         let (data, _) = try await get("api/version")
         let text = String(decoding: data, as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -56,6 +57,7 @@ actor FrigateClient {
     }
 
     func cameras() async throws -> [Camera] {
+        if server.isDemo { return DemoServer.cameras }
         let (data, _) = try await get("api/config")
         do {
             return try JSONDecoder().decode(FrigateConfig.self, from: data).enabledCameras
@@ -65,6 +67,11 @@ actor FrigateClient {
     }
 
     func snapshot(of camera: Camera, height: Int) async throws -> Snapshot {
+        if server.isDemo {
+            return Snapshot(data: try await DemoServer.picture(
+                of: camera.id, at: Date.now.timeIntervalSince1970, height: height
+            ), isStale: false)
+        }
         let (data, response) = try await get(
             "api/\(camera.id)/latest.jpg",
             query: [URLQueryItem(name: "height", value: String(height))]
@@ -103,6 +110,7 @@ actor FrigateClient {
 
     /// Whether a camera can play sound sent to it. go2rtc only knows once the stream is running.
     func canTalk(through stream: String) async throws -> Bool {
+        if server.isDemo { return true }
         let (data, _) = try await get("api/go2rtc/streams")
         return try decode([String: StreamStatus].self, from: data)[stream]?.acceptsSpeech ?? false
     }
@@ -111,6 +119,7 @@ actor FrigateClient {
 
     /// Midnight at the start of each day with recordings, newest first.
     func recordedDays(for camera: Camera) async throws -> [Date] {
+        if server.isDemo { return DemoServer.recordedDays(now: Date.now.timeIntervalSince1970) }
         let (data, _) = try await get("api/recordings/summary", query: [
             URLQueryItem(name: "timezone", value: TimeZone.current.identifier),
             URLQueryItem(name: "cameras", value: camera.id),
@@ -123,11 +132,17 @@ actor FrigateClient {
     }
 
     func recordings(for camera: Camera, in range: Range<Double>) async throws -> [Recording] {
+        if server.isDemo {
+            return DemoServer.recordings(for: camera, in: range, now: Date.now.timeIntervalSince1970)
+        }
         let (data, _) = try await get("api/\(camera.id)/recordings", query: Self.query(for: range))
         return try decode([Recording].self, from: data)
     }
 
     func reviews(for camera: Camera, in range: Range<Double>) async throws -> [ReviewItem] {
+        if server.isDemo {
+            return DemoServer.reviews(for: camera, in: range, now: Date.now.timeIntervalSince1970)
+        }
         let (data, _) = try await get(
             "api/review",
             query: Self.query(for: range) + [URLQueryItem(name: "cameras", value: camera.id)]
@@ -136,17 +151,22 @@ actor FrigateClient {
     }
 
     func previewClips(for camera: Camera, in range: Range<Double>) async throws -> [PreviewClip] {
+        if server.isDemo { return [] }
         let (data, _) = try await get(Self.previewPath(for: camera, in: range))
         return try decode([PreviewClip].self, from: data)
     }
 
     func previewFrames(for camera: Camera, in range: Range<Double>) async throws -> [String] {
+        if server.isDemo {
+            return DemoServer.previewFrames(for: camera, in: range, now: Date.now.timeIntervalSince1970)
+        }
         let (data, _) = try await get(Self.previewPath(for: camera, in: range) + "/frames")
         return try decode([String].self, from: data)
     }
 
     func previewFrame(named name: String) async throws -> Data {
-        try await get("api/preview/\(name)/thumbnail.webp").0
+        if server.isDemo { return try await DemoServer.previewFrame(named: name) }
+        return try await get("api/preview/\(name)/thumbnail.webp").0
     }
 
     func file(at path: String) async throws -> Data {
@@ -156,7 +176,10 @@ actor FrigateClient {
     /// Recorded video, ready for AVPlayer, which makes its own requests.
     func recordedVideo(
         for camera: Camera, from start: Double, to end: Double
-    ) async throws -> AVURLAsset {
+    ) async throws -> sending AVAsset {
+        if server.isDemo {
+            return try await DemoServer.recordedVideo(for: camera, from: start, to: end)
+        }
         let path = "vod/\(camera.id)/start/\(Int(start))/end/\(Int(end))/master.m3u8"
         if server.trustedFingerprint != nil {
             let relay = relay ?? VideoRelay { [weak self] path in

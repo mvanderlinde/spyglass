@@ -234,6 +234,59 @@ final class SetupFlowTests: XCTestCase {
         }
     }
 
+    /// Walks through the demo. Its cameras are drawings, so pictures of it can go anywhere.
+    func testDemo() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let demo = app.buttons["setup.demo"]
+        if !demo.waitForExistence(timeout: 5) { leave(app) }
+        XCTAssertTrue(demo.waitForExistence(timeout: 5))
+        show("d0-setup")
+        demo.tap()
+
+        let tiles = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'camera.'"))
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(tiles.count, 4)
+        for index in 0 ..< 4 { waitFor("Live", tiles.element(boundBy: index)) }
+        Thread.sleep(forTimeInterval: 1)
+        show("d1-wall")
+
+        app.descendants(matching: .any)["camera.garden"].tap()
+        let video = app.descendants(matching: .any)["live.video"]
+        waitFor("Live", video)
+        app.buttons["live.sound"].tap()
+        XCTAssertTrue(app.buttons["live.talk"].waitForExistence(timeout: 5))
+        // Long enough to cover the loop starting again.
+        Thread.sleep(forTimeInterval: 4)
+        show("d2-live")
+        Thread.sleep(forTimeInterval: 28)
+        XCTAssertEqual(video.value as? String, "Live")
+
+        app.buttons["live.recordings"].tap()
+        waitFor("Playing", app.descendants(matching: .any)["playback.video"])
+        Thread.sleep(forTimeInterval: 3)
+        show("d3-recordings")
+
+        // Still the demo after a restart, until it's left.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10))
+        leave(app)
+        XCTAssertTrue(demo.waitForExistence(timeout: 5))
+    }
+
+    private func leave(_ app: XCUIApplication) {
+        app.buttons["Server"].firstMatch.tap()
+        let names = NSPredicate(format: "label IN {'Leave Demo', 'Disconnect'}")
+        app.buttons.matching(names).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label == 'Leave the demo?' OR label BEGINSWITH 'Disconnect from'")
+        ).firstMatch.waitForExistence(timeout: 5))
+        app.buttons.matching(names).allElementsBoundByIndex.last { $0.isHittable }?.tap()
+    }
+
     @discardableResult
     private func connect(_ app: XCUIApplication, to host: String) -> XCUIElementQuery {
         app.launch()
@@ -259,6 +312,10 @@ final class SetupFlowTests: XCTestCase {
     /// Off unless asked for, because these show whatever the real cameras can see.
     private func capture(_ name: String) {
         guard ProcessInfo.processInfo.environment["SPYGLASS_SCREENSHOTS"] != nil else { return }
+        show(name)
+    }
+
+    private func show(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

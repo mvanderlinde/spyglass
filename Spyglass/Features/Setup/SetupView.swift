@@ -43,7 +43,19 @@ struct SetupView: View {
                     }
                 }
                 connectButton
-                if editing != nil {
+                if editing == nil {
+                    #if DEBUG
+                    VStack(spacing: 6) {
+                        Button("Try the Demo") { model.startDemo() }
+                            .glassButton()
+                            .disabled(isConnecting)
+                            .accessibilityIdentifier("setup.demo")
+                        Text("Sample cameras, no server needed")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    #endif
+                } else {
                     Button("Cancel") { dismiss() }
                         .accessibilityIdentifier("setup.cancel")
                 }

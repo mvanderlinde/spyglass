@@ -96,7 +96,9 @@ final class Talk {
     func stop() { task?.cancel() }
 
     private func talk(to stream: String, on host: String) async throws {
-        let connection = try await TalkConnection.open(host: host, port: port, stream: stream)
+        // The demo uses the microphone like any other camera, but has nobody to send it to.
+        let connection = client.server.isDemo
+            ? nil : try await TalkConnection.open(host: host, port: port, stream: stream)
         let source = makeSource()
         // Nothing arriving means the microphone was taken away, such as by a phone call.
         let watch = Watch()
@@ -113,20 +115,22 @@ final class Talk {
         defer {
             monitor.cancel()
             source.stop()
-            Task { await connection.finish() }
+            Task { await connection?.finish() }
         }
-        guard let format = await connection.format else { throw FrigateError.cannotTalk }
+        let rate = if let connection { await connection.format?.sampleRate } else { 16000 }
+        guard let rate else { throw FrigateError.cannotTalk }
         try Task.checkCancellation()
-        for await samples in try source.start(sampleRate: format.sampleRate) {
+        for await samples in try source.start(sampleRate: rate) {
             watch.last = .now
             try Task.checkCancellation()
             if state != .talking {
                 state = .talking
                 AccessibilityNotification.Announcement("Talking").post()
             }
-            try await connection.send(samples)
+            try await connection?.send(samples)
         }
         if watch.isLost { throw FrigateError.microphoneFailed }
+        if connection == nil { show("In the demo, nobody hears you") }
     }
 
     private final class Watch {

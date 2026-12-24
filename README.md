@@ -13,6 +13,12 @@ SwiftUI, Swift 6, iOS/iPadOS 18 or later (Liquid Glass on 26). No third-party de
 - [x] **5. Polish:** iPad sidebar, accessibility, clearer errors, editing a connection
 - [ ] **6. Release:** TestFlight, then the App Store
 
+## Demo
+
+Debug builds have "Try the Demo" on the first screen, which shows four made-up cameras. It's for
+testing, and for App Store screenshots that don't show anyone's home. The cameras are drawings
+made by `Tools/make-demo-videos.swift`. Release builds leave them out.
+
 ## Alarm
 
 Each camera can sound an alarm if it drops out while it's playing live, after a time you

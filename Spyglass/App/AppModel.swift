@@ -14,7 +14,8 @@ final class AppModel {
         self.defaults = defaults
         self.passwords = passwords
         if let data = defaults.data(forKey: Self.serverKey),
-           let server = try? JSONDecoder().decode(FrigateServer.self, from: data) {
+           let server = try? JSONDecoder().decode(FrigateServer.self, from: data),
+           server.isDemo || server.baseURL.scheme?.hasPrefix("http") == true {
             client = FrigateClient(
                 server: server,
                 password: passwords.password(for: Self.account(server))
@@ -44,6 +45,14 @@ final class AppModel {
         defaults.set(try JSONEncoder().encode(server), forKey: Self.serverKey)
         client = candidate
     }
+
+    #if DEBUG
+    /// Shows made-up cameras until the user disconnects.
+    func startDemo() {
+        client = FrigateClient(server: DemoServer.server, password: nil)
+        defaults.set(try? JSONEncoder().encode(DemoServer.server), forKey: Self.serverKey)
+    }
+    #endif
 
     func disconnect() {
         if let server = client?.server {

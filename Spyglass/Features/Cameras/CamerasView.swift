@@ -40,6 +40,7 @@ struct CamerasView: View {
         _wall = State(initialValue: LiveWall(client: client))
     }
 
+    private var isDemo: Bool { client.server.isDemo }
     private var shown: [Camera] { layouts.current.cameras(from: cameras) }
 
     var body: some View {
@@ -74,13 +75,15 @@ struct CamerasView: View {
             }
         }
         .confirmationDialog(
-            "Disconnect from \(client.server.displayName)?",
+            isDemo ? "Leave the demo?" : "Disconnect from \(client.server.displayName)?",
             isPresented: $confirmsDisconnect,
             titleVisibility: .visible
         ) {
-            Button("Disconnect", role: .destructive) { model.disconnect() }
+            Button(isDemo ? "Leave Demo" : "Disconnect", role: .destructive) { model.disconnect() }
         } message: {
-            Text("The saved address and login will be removed from this device.")
+            Text(isDemo
+                ? "You can then connect to your own Frigate server."
+                : "The saved address and login will be removed from this device.")
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -238,8 +241,10 @@ struct CamerasView: View {
                     Button("Reload Cameras", systemImage: "arrow.clockwise") {
                         Task { await load() }
                     }
-                    Button("Edit Connection", systemImage: "network") { sheet = .connection }
-                    Button("Disconnect", systemImage: "xmark.circle", role: .destructive) {
+                    if !isDemo {
+                        Button("Edit Connection", systemImage: "network") { sheet = .connection }
+                    }
+                    Button(isDemo ? "Leave Demo" : "Disconnect", systemImage: "xmark.circle", role: .destructive) {
                         confirmsDisconnect = true
                     }
                 }

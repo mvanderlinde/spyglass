@@ -7,6 +7,15 @@ struct FrigateServer: Codable, Equatable, Sendable {
     /// SHA-256 of a certificate the user chose to trust, for self-signed servers.
     var trustedFingerprint: String?
 
+    /// Made-up cameras, for screenshots and testing. Released versions don't include them.
+    var isDemo: Bool {
+        #if DEBUG
+        baseURL.scheme == "demo"
+        #else
+        false
+        #endif
+    }
+
     /// Accepts what people actually type: `frigate`, `192.168.1.5:8971`, `https://cams.example.com`.
     ///
     /// Without a scheme, Frigate's defaults apply: HTTP on 5000, HTTPS on 8971.
@@ -54,6 +63,7 @@ struct FrigateServer: Codable, Equatable, Sendable {
 
     /// Short form for display, such as `frigate:5000`.
     var displayName: String {
+        if isDemo { return "Demo" }
         let host = baseURL.host() ?? baseURL.absoluteString
         return baseURL.port.map { "\(host):\($0)" } ?? host
     }

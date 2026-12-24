@@ -130,6 +130,7 @@
 		9FDD91F9EF6B78C9BAFE0CFF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				EXCLUDED_SOURCE_FILE_NAMES = "*.mp4";
 				PRODUCT_BUNDLE_IDENTIFIER = ca.brightharbour.spyglass;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Config/Info.plist;
