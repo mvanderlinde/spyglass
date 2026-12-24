@@ -1,0 +1,107 @@
+:root {
+	color-scheme: dark;
+	--teal: #33b8c7;
+	--brass: #e0b266;
+	--text: #f4f7f8;
+	--soft: #a6b4ba;
+	--glass: rgb(255 255 255 / .07);
+	--edge: rgb(255 255 255 / .13);
+	--rounded: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: #000; scroll-behavior: smooth; scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; }
+body {
+	margin: 0; padding-top: .75rem; color: var(--text); overflow-x: clip;
+	font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	background: radial-gradient(75rem 48rem at 50% -8rem, #14606d 0%, #0a2c3a 42%, transparent 100%) no-repeat #000;
+}
+h1, h2, h3 { font-family: var(--rounded); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; margin: 0; }
+p { margin: 0; text-wrap: pretty; }
+a { color: var(--teal); text-underline-offset: .2em; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; }
+code { font: .9em ui-monospace, Menlo, Consolas, monospace; background: rgb(255 255 255 / .1); padding: .1em .4em; border-radius: .4em; }
+.wrap { width: min(68rem, 100% - 2.5rem); margin-inline: auto; }
+
+/* Bar at the top, like the app's glass buttons */
+nav {
+	position: sticky; top: .75rem; z-index: 2; padding: .45rem .5rem;
+	display: flex; align-items: center; gap: .25rem; border-radius: 99rem;
+	background: rgb(20 34 40 / .6); border: 1px solid var(--edge);
+	-webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+}
+nav a { color: var(--text); text-decoration: none; padding: .5rem .95rem; border-radius: 99rem; font-size: .95rem; font-weight: 550; }
+nav a:hover { background: var(--glass); }
+nav .home { display: flex; align-items: center; gap: .6rem; margin-right: auto; padding: .2rem .9rem .2rem .25rem; font-family: var(--rounded); font-weight: 700; }
+nav .home img { width: 2.1rem; border-radius: 50%; }
+
+/* Opening */
+.hero { text-align: center; padding-top: clamp(3rem, 8vw, 5.5rem); }
+.hero .icon { width: 7rem; margin: 0 auto 1.75rem; border-radius: 22.5%; box-shadow: 0 1.2rem 3rem rgb(0 0 0 / .45), 0 0 0 1px var(--edge); }
+.hero h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 750; }
+.hero .lead { margin: 1.1rem auto 0; max-width: 35rem; font-size: clamp(1.1rem, 2.4vw, 1.3rem); line-height: 1.5; color: #d3dee2; }
+.soon { display: inline-block; margin-top: 1.75rem; padding: .7rem 1.35rem; border-radius: 99rem; background: var(--glass); border: 1px solid var(--edge); font-weight: 600; }
+
+.screen { background: #000; border: .4rem solid #12191e; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 2rem 4.5rem rgb(0 0 0 / .6); }
+.phone { border-radius: 15% / 7%; }
+.pad { border-radius: 3.4% / 4.5%; }
+.devices { position: relative; margin: clamp(2.5rem, 6vw, 4rem) auto 0; width: min(58rem, 100%); padding: 0 7% 4% 0; }
+.devices .pad { width: 100%; }
+.devices .phone { position: absolute; right: 0; bottom: 0; width: 23%; }
+
+/* The app's recordings timeline */
+.timeline { display: block; width: 100%; height: 4.5rem; margin: clamp(3.5rem, 8vw, 6rem) 0; }
+
+/* What it does */
+.feature { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 7vw, 6rem); }
+.feature + .feature { margin-top: clamp(4rem, 9vw, 7rem); }
+.feature .phone { width: min(17.5rem, 78%); margin-inline: auto; }
+.feature h2 { font-size: clamp(2rem, 4.4vw, 3rem); font-weight: 720; }
+.feature p { margin-top: 1.1rem; color: var(--soft); font-size: 1.125rem; max-width: 29rem; }
+.feature:nth-of-type(even) .phone { order: 2; }
+
+.also { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: clamp(4rem, 9vw, 7rem); }
+.also div, .group { background: var(--glass); border: 1px solid var(--edge); border-radius: 1.6rem; }
+.also div { padding: 1.6rem; }
+.also h3 { font-size: 1.25rem; }
+.also p { margin-top: .6rem; color: var(--soft); }
+
+/* Help, laid out like the app's settings */
+.help { max-width: 46rem; margin-inline: auto; padding-top: clamp(4.5rem, 10vw, 7.5rem); }
+.help h2 { font-size: clamp(2rem, 4.4vw, 2.75rem); font-weight: 720; }
+.help > p { margin-top: .9rem; color: var(--soft); font-size: 1.125rem; }
+.group { margin-top: 1.75rem; overflow: hidden; }
+details + details { border-top: 1px solid var(--edge); }
+summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 1.4rem; font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: .55rem; height: .55rem; border: solid var(--teal); border-width: 0 2.5px 2.5px 0; transform: translateY(-.15rem) rotate(45deg); }
+details[open] summary::after { transform: translateY(.15rem) rotate(-135deg); }
+summary:hover { background: rgb(255 255 255 / .04); }
+summary:focus-visible { outline-offset: -4px; border-radius: 1.5rem; }
+details p { padding: 0 1.4rem 1.3rem; color: var(--soft); }
+
+/* Privacy policy */
+.policy { max-width: 44rem; padding-top: clamp(3rem, 8vw, 5rem); }
+.policy h1 { font-size: clamp(2.3rem, 6vw, 3.5rem); font-weight: 750; }
+.policy .date { margin-top: .8rem; color: var(--soft); }
+.policy .promise { margin-top: 2rem; padding: 1.5rem 1.6rem; background: var(--glass); border: 1px solid var(--edge); border-radius: 1.6rem; font-size: 1.15rem; }
+.policy .promise strong { display: block; font: 700 1.5rem/1.2 var(--rounded); margin-bottom: .5rem; }
+.policy h2 { margin-top: 2.75rem; font-size: 1.45rem; }
+.policy h2 ~ p, .policy li { color: #c5d0d5; }
+.policy h2 + p, .policy h2 + ul { margin-top: .7rem; }
+.policy ul { padding: 0; list-style: none; display: grid; gap: .9rem; }
+.policy li strong { color: var(--text); }
+
+footer { margin-top: clamp(5rem, 10vw, 8rem); padding: 2rem 0 3rem; border-top: 1px solid var(--edge); color: var(--soft); font-size: .9rem; }
+footer p + p { margin-top: .5rem; }
+
+@media (max-width: 46rem) {
+	.feature { grid-template-columns: 1fr; text-align: center; }
+	.feature p { margin-inline: auto; }
+	.feature .phone, .feature:nth-of-type(even) .phone { order: 2; }
+	.also { grid-template-columns: 1fr; }
+	.devices .phone { width: 27%; border-width: .22rem; }
+	.devices .pad { border-width: .28rem; }
+	nav a { padding-inline: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

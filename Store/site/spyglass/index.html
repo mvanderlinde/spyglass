@@ -4,35 +4,83 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Spyglass for Frigate</title>
-	<style>
-		:root { color-scheme: light dark; }
-		body { font: 18px/1.6 -apple-system, system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 3rem 1.25rem; }
-		h1 { line-height: 1.2; }
-		h2 { margin-top: 2.5rem; font-size: 1.25rem; }
-		a { color: light-dark(#14707f, #5cc4d4); }
-		footer { margin-top: 3rem; font-size: .85rem; opacity: .7; }
-	</style>
+	<meta name="description" content="A free viewer for your Frigate cameras on iPhone and iPad: live with sound, side by side, with recordings you can scrub through.">
+	<meta name="theme-color" content="#0f4a56">
+	<link rel="icon" href="images/icon.png">
+	<link rel="apple-touch-icon" href="images/icon.png">
+	<link rel="stylesheet" href="style.css">
 </head>
 <body>
-	<h1>Spyglass for Frigate</h1>
-	<p>A free viewer for your Frigate cameras on iPhone and iPad: live with sound, side by side, with recordings you can scrub through.</p>
+	<nav class="wrap" aria-label="Spyglass">
+		<a class="home" href="./"><img src="images/icon.png" width="360" height="360" alt="">Spyglass</a>
+		<a href="./#help">Help</a>
+		<a href="privacy.html">Privacy</a>
+	</nav>
 
-	<h2>Get help</h2>
-	<p>Email <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. It helps to include your iOS and Frigate versions.</p>
+	<main>
+		<header class="hero wrap">
+			<img class="icon" src="images/icon.png" width="360" height="360" alt="">
+			<h1>Spyglass for Frigate</h1>
+			<p class="lead">Your Frigate cameras on iPhone and iPad. Watch them live with sound, side by side, and scrub back through recordings.</p>
+			<p class="soon">Free, and coming soon to the App Store</p>
+			<div class="devices">
+				<img class="screen pad" src="images/ipad-wall.webp" width="1800" height="1350" alt="Four cameras playing live together on an iPad">
+				<img class="screen phone" src="images/iphone-wall.webp" width="640" height="1393" alt="The same four cameras on an iPhone">
+			</div>
+		</header>
 
-	<h2>It can't find my server</h2>
-	<p>Check that your device is on the same network, and that Local Network is on for Spyglass in Settings &rsaquo; Privacy &amp; Security. Typing just a host name or IP address uses port 5000. For Frigate's secure port, add <code>:8971</code> and use your Frigate login.</p>
+	<svg class="timeline" viewBox="0 0 1600 76" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M4 72v-8M12 72v-8M20 72v-11M28 72v-8M36 72v-8M44 72v-9M52 72v-6M60 72v-8M68 72v-9M76 72v-10M84 72v-6M92 72v-7M100 72v-6M108 72v-10M116 72v-9M124 72v-5M132 72v-11M140 72v-11M148 72v-9M156 72v-9M164 72v-6M172 72v-5M180 72v-8M188 72v-5M196 72v-40M204 72v-43M212 72v-46M220 72v-44M228 72v-45M236 72v-8M244 72v-7M252 72v-11M260 72v-11M268 72v-10M276 72v-9M284 72v-7M292 72v-6M300 72v-7M308 72v-5M316 72v-10M324 72v-7M332 72v-10M340 72v-7M348 72v-11M356 72v-10M364 72v-5M372 72v-6M380 72v-10M388 72v-8M396 72v-11M404 72v-7M412 72v-5M420 72v-9M428 72v-10M436 72v-7M444 72v-6M452 72v-7M460 72v-11M468 72v-10M476 72v-6M484 72v-6M492 72v-6M500 72v-5M508 72v-40M516 72v-42M524 72v-45M532 72v-6M540 72v-9M548 72v-6M556 72v-8M564 72v-6M572 72v-7M580 72v-11M588 72v-10M596 72v-7M604 72v-10M612 72v-6M620 72v-7M628 72v-10M636 72v-9M644 72v-6M652 72v-11M660 72v-6M668 72v-7M676 72v-10M684 72v-7M692 72v-7M700 72v-5M708 72v-6M716 72v-8M724 72v-6M732 72v-9M740 72v-7M748 72v-8M756 72v-11M764 72v-8M772 72v-8M780 72v-10M788 72v-40M796 72v-46M804 72v-40M812 72v-47M820 72v-6M828 72v-11M836 72v-10M844 72v-9M852 72v-8M860 72v-6M868 72v-5M876 72v-11M884 72v-6M892 72v-9M900 72v-7M908 72v-10M916 72v-9M924 72v-7M932 72v-6M940 72v-9M948 72v-5M956 72v-6M964 72v-8M972 72v-10M980 72v-9M988 72v-7M996 72v-11M1004 72v-6M1012 72v-5M1020 72v-7M1028 72v-8M1036 72v-5M1044 72v-6M1052 72v-7M1060 72v-8M1068 72v-6M1076 72v-7M1084 72v-10M1092 72v-11M1100 72v-9M1108 72v-9M1116 72v-9M1124 72v-6M1132 72v-38M1140 72v-45M1148 72v-38M1156 72v-43M1164 72v-41M1172 72v-39M1180 72v-8M1188 72v-9M1196 72v-10M1204 72v-9M1212 72v-9M1220 72v-10M1228 72v-10M1236 72v-7M1244 72v-9M1252 72v-10M1260 72v-10M1268 72v-8M1276 72v-10M1284 72v-10M1292 72v-8M1300 72v-9M1308 72v-7M1316 72v-8M1324 72v-9M1332 72v-5M1340 72v-9M1348 72v-11M1356 72v-10M1364 72v-9M1372 72v-7M1380 72v-9M1388 72v-8M1396 72v-8M1404 72v-10M1412 72v-6M1420 72v-38M1428 72v-43M1436 72v-45M1444 72v-8M1452 72v-9M1460 72v-11M1468 72v-7M1476 72v-5M1484 72v-7M1492 72v-9M1500 72v-6M1508 72v-6M1516 72v-10M1524 72v-9M1532 72v-8M1540 72v-10M1548 72v-7M1556 72v-9M1564 72v-6M1572 72v-8M1580 72v-10M1588 72v-10M1596 72v-10" stroke="#33b8c7" stroke-width="4.5" stroke-linecap="round"/><rect x="192" y="12" width="40" height="6" rx="3" fill="#ff4545"/><rect x="504" y="12" width="24" height="6" rx="3" fill="#ff9a33"/><rect x="784" y="12" width="32" height="6" rx="3" fill="#ff9a33"/><rect x="1128" y="12" width="48" height="6" rx="3" fill="#ff4545"/><rect x="1416" y="12" width="24" height="6" rx="3" fill="#ff9a33"/><rect x="798" y="6" width="4" height="68" rx="2" fill="#fff"/></svg>
 
-	<h2>There's no sound</h2>
-	<p>The camera has to send sound, and its live stream in Frigate has to include it.</p>
+		<div class="wrap">
+			<section class="feature">
+				<img class="screen phone" src="images/iphone-live.webp" width="640" height="1393" alt="A garden camera playing live, with buttons for recordings, sound, talking, picture in picture and the alarm" loading="lazy">
+				<div>
+					<h2>Listen in and talk back</h2>
+					<p>Turn on the sound, and hold the microphone to speak through the camera. Keep watching in Picture in Picture, or lock your device and keep listening.</p>
+				</div>
+			</section>
+			<section class="feature">
+				<img class="screen phone" src="images/iphone-recordings.webp" width="640" height="1393" alt="A recording of the garden, above a timeline with activity marked on it" loading="lazy">
+				<div>
+					<h2>Scrub back to the moment</h2>
+					<p>Drag along the timeline and see preview pictures as you go. Motion, alerts and detections are marked, so it's easy to find what happened.</p>
+				</div>
+			</section>
 
-	<h2>There's no microphone button</h2>
-	<p>It only appears for cameras with a speaker that go2rtc can send sound to. Port 8554 on your server also has to be reachable from your device. What you say isn't encrypted on its way to your server, so only use it on a network you trust.</p>
+			<div class="also">
+				<div><h3>Dropout alarms</h3><p>Hear an alarm if a camera you're watching disconnects. Turn it on for just the cameras that matter most.</p></div>
+				<div><h3>Your own layouts</h3><p>Choose which cameras go together and in what order, then switch between layouts.</p></div>
+				<div><h3>Private</h3><p>Video goes straight from your server to your device. No account, ads or tracking. <a href="privacy.html">Privacy policy</a></p></div>
+			</div>
 
-	<h2>The alarm didn't sound with my device locked</h2>
-	<p>Open the camera and turn its sound on before locking. iOS only keeps the app running while it's playing sound. Alarms depend on your network, device and server, so don't rely on them as your only way of watching over a person or property.</p>
+			<section class="help" id="help">
+				<h2>Help</h2>
+				<p>You'll need your own <a href="https://frigate.video">Frigate</a> server, and iOS 18 or iPadOS 18 or later. If your answer isn't here, email <a href="mailto:support@brightharbour.ca">support@brightharbour.ca</a> with your iOS and Frigate versions.</p>
+				<div class="group">
+				<details>
+					<summary>It can't find my server</summary>
+					<p>Check that your device is on the same network, and that Local Network is on for Spyglass in Settings &rsaquo; Privacy &amp; Security. Typing just a host name or IP address uses port 5000. For Frigate's secure port, add <code>:8971</code> and use your Frigate login.</p>
+				</details>
+				<details>
+					<summary>There's no sound</summary>
+					<p>The camera has to send sound, and its live stream in Frigate has to include it.</p>
+				</details>
+				<details>
+					<summary>There's no microphone button</summary>
+					<p>It only appears for cameras with a speaker that go2rtc can send sound to. Port 8554 on your server also has to be reachable from your device. What you say isn't encrypted on its way to your server, so only use it on a network you trust.</p>
+				</details>
+				<details>
+					<summary>The alarm didn't sound with my device locked</summary>
+					<p>Open the camera and turn its sound on before locking. iOS only keeps the app running while it's playing sound. Alarms depend on your network, device and server, so don't rely on them as your only way of watching over a person or property.</p>
+				</details>
+				</div>
+			</section>
+		</div>
+	</main>
 
-	<p><a href="privacy.html">Privacy policy</a></p>
-	<footer>Spyglass is an independent app, not made or endorsed by Frigate, Inc. Frigate is a trademark of Frigate, Inc.<br>&copy; 2026 <a href="/">Bright Harbour Ventures</a></footer>
+	<footer class="wrap">
+		<p>&copy; 2026 <a href="/">Bright Harbour Ventures</a></p>
+		<p>Spyglass is an independent app, not made or endorsed by Frigate, Inc. Frigate is a trademark of Frigate, Inc.</p>
+	</footer>
 </body>
 </html>

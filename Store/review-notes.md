@@ -1,7 +1,7 @@
 # Notes for App Review
 
 Paste everything under the line into App Review Information > Notes. No sign-in is needed, so
-leave "Sign-in required" off. Attach the video.
+leave "Sign-in required" off.
 
 ---
 
@@ -14,7 +14,7 @@ The Frigate project runs a public demo server, so no camera or account is needed
 3. Tap a camera to see it full screen.
 4. Tap the clock button at the bottom left for recordings, then drag the timeline.
 
-The demo cameras have no sound or speaker, so the sound and talk features can't be tried there. The attached video shows both working with a real camera. That server isn't ours; if it's unavailable, please message us and we'll help.
+The demo cameras have no sound or speaker, so the sound and talk features can't be tried there. We're happy to send a video of both working with a real camera. That server isn't ours; if it's unavailable, please message us and we'll help.
 
 PERMISSIONS
 • Local network: most people's Frigate server is on their home network. iOS asks when such an address is entered. The demo server doesn't need it.
@@ -28,7 +28,7 @@ The app has no accounts, purchases, ads, analytics or third-party code, and coll
 
 ---
 
-# Shot list for the video
+# Shot list for a video, if Apple asks for one
 
 Film the phone with another device, since Apple asks for the real app and hardware rather than a
 screen recording. About a minute, in one take. Keep people, the house number and other cameras'
