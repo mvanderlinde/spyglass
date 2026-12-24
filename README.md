@@ -61,3 +61,17 @@ set, after blocking it with `xcrun simctl privacy <simulator> revoke microphone
 ca.brightharbour.spyglass`.
 
 The UI tests take no screenshots of the cameras unless `TEST_RUNNER_SPYGLASS_SCREENSHOTS` is set.
+
+## Contributing
+
+Bug reports and suggestions are welcome. This is a small project looked after in spare time, so
+replies can be slow and not every change will be accepted. Please open an issue before starting
+on anything big. Leave passwords, server addresses and pictures from your cameras out of issues.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The Spyglass name and app icon aren't part of it: if
+you publish your own version, please give it a different name and icon.
+
+Spyglass is an independent app, not made or endorsed by Frigate, Inc. Frigate is a trademark of
+Frigate, Inc.
