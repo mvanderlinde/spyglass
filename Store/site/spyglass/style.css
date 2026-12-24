@@ -33,8 +33,6 @@ nav {
 }
 nav a { color: var(--text); text-decoration: none; padding: .5rem .95rem; border-radius: 99rem; font-size: .95rem; font-weight: 550; }
 nav a:hover { background: var(--glass); color: var(--text); }
-nav .icon-link { display: grid; place-items: center; padding: .4rem .55rem; }
-nav .icon-link .mark { width: 1.65rem; height: 1.65rem; }
 nav .home { display: flex; align-items: center; gap: .6rem; margin-right: auto; padding: .2rem .9rem .2rem .25rem; font-family: var(--rounded); font-weight: 700; }
 nav .home img { width: 2.1rem; border-radius: 50%; }
 
