@@ -2,6 +2,8 @@
 
 An iPhone and iPad viewer for [Frigate](https://frigate.video) cameras on your own network.
 
+[App Store](https://apps.apple.com/app/id6851302121) · [Website and help](https://brightharbour.ca/spyglass/) · [Privacy policy](https://brightharbour.ca/spyglass/privacy.html)
+
 SwiftUI, Swift 6, iOS/iPadOS 18 or later (Liquid Glass on 26). No third-party dependencies.
 
 ## Status
