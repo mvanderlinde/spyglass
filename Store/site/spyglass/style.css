@@ -33,6 +33,8 @@ nav {
 }
 nav a { color: var(--text); text-decoration: none; padding: .5rem .95rem; border-radius: 99rem; font-size: .95rem; font-weight: 550; }
 nav a:hover { background: var(--glass); color: var(--text); }
+nav .icon-link { display: grid; place-items: center; padding: .4rem .55rem; }
+nav .icon-link .mark { width: 1.65rem; height: 1.65rem; }
 nav .home { display: flex; align-items: center; gap: .6rem; margin-right: auto; padding: .2rem .9rem .2rem .25rem; font-family: var(--rounded); font-weight: 700; }
 nav .home img { width: 2.1rem; border-radius: 50%; }
 
@@ -41,8 +43,17 @@ nav .home img { width: 2.1rem; border-radius: 50%; }
 .hero .icon { width: 7rem; margin: 0 auto 1.75rem; border-radius: 22.5%; box-shadow: 0 1.2rem 3rem rgb(0 0 0 / .45), 0 0 0 1px var(--edge); }
 .hero h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 750; }
 .hero .lead { margin: 1.1rem auto 0; max-width: 35rem; font-size: clamp(1.1rem, 2.4vw, 1.3rem); line-height: 1.5; color: #d3dee2; }
-.get { display: inline-block; margin-top: 1.75rem; padding: .8rem 1.6rem; border-radius: 99rem; background: var(--teal); color: #04191e; font-weight: 650; text-decoration: none; }
-.get:hover { background: #5accd9; color: #04191e; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; margin-top: 1.9rem; }
+.hero .actions { justify-content: center; }
+.store img { height: 3.4rem; width: auto; }
+.store:hover { filter: brightness(1.25); }
+.button {
+	display: inline-flex; align-items: center; gap: .65rem; height: 3.4rem; padding: 0 1.35rem; border-radius: .6rem;
+	background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .28); color: var(--text); font-weight: 600;
+}
+.button:hover { background: rgb(255 255 255 / .18); color: var(--text); }
+.button .mark { width: 1.6rem; height: 1.6rem; }
+.hero .note { margin-top: 1.1rem; color: var(--soft); }
 
 .screen { background: #000; border: .4rem solid #12191e; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 2rem 4.5rem rgb(0 0 0 / .6); }
 .phone { border-radius: 15% / 7%; }
@@ -67,6 +78,17 @@ nav .home img { width: 2.1rem; border-radius: 50%; }
 .also div { padding: 1.6rem; }
 .also h3 { font-size: 1.25rem; }
 .also p { margin-top: .6rem; color: var(--soft); }
+
+/* Open source */
+.source {
+	position: relative; overflow: hidden; margin-top: 1rem; padding: clamp(2rem, 5vw, 3.5rem);
+	border-radius: 1.6rem; border: 1px solid var(--edge);
+	background: radial-gradient(40rem 26rem at 88% 50%, #14606d, transparent 75%), #0a1c24;
+}
+.source > div { position: relative; z-index: 1; max-width: 33rem; }
+.source h2 { font-size: clamp(2rem, 4.4vw, 2.75rem); font-weight: 720; }
+.source p { margin-top: .9rem; color: #c5d0d5; font-size: 1.125rem; }
+.source > .mark { position: absolute; right: clamp(1rem, 6vw, 4.5rem); top: 50%; width: 15rem; transform: translateY(-50%); color: rgb(255 255 255 / .9); }
 
 /* Help, laid out like the app's settings */
 .help { max-width: 46rem; margin-inline: auto; padding-top: clamp(4.5rem, 10vw, 7.5rem); }
@@ -102,11 +124,14 @@ footer p + p { margin-top: .5rem; }
 	.feature p { margin-inline: auto; }
 	.feature .phone, .feature:nth-of-type(even) .phone { order: 2; }
 	.also { grid-template-columns: 1fr; }
+	.source > .mark { position: static; display: block; width: 4.5rem; transform: none; margin: 0 0 1.5rem; }
+	.source { display: flex; flex-direction: column-reverse; }
+	.source .button { width: 100%; justify-content: center; }
 	.devices .phone { width: 27%; border-width: .22rem; }
 	.devices .pad { border-width: .28rem; }
 	nav a { padding-inline: .75rem; }
 }
-@media (max-width: 30rem) {
+@media (max-width: 22.5rem) {
 	/* Leaves room for the links. Screen readers still get the name. */
 	nav .home { padding-right: .25rem; }
 	nav .home span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
