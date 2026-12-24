@@ -40,7 +40,8 @@ nav .home img { width: 2.1rem; border-radius: 50%; }
 .hero .icon { width: 7rem; margin: 0 auto 1.75rem; border-radius: 22.5%; box-shadow: 0 1.2rem 3rem rgb(0 0 0 / .45), 0 0 0 1px var(--edge); }
 .hero h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 750; }
 .hero .lead { margin: 1.1rem auto 0; max-width: 35rem; font-size: clamp(1.1rem, 2.4vw, 1.3rem); line-height: 1.5; color: #d3dee2; }
-.soon { display: inline-block; margin-top: 1.75rem; padding: .7rem 1.35rem; border-radius: 99rem; background: var(--glass); border: 1px solid var(--edge); font-weight: 600; }
+.get { display: inline-block; margin-top: 1.75rem; padding: .8rem 1.6rem; border-radius: 99rem; background: var(--teal); color: #04191e; font-weight: 650; text-decoration: none; }
+.get:hover { background: #5accd9; }
 
 .screen { background: #000; border: .4rem solid #12191e; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 2rem 4.5rem rgb(0 0 0 / .6); }
 .phone { border-radius: 15% / 7%; }
