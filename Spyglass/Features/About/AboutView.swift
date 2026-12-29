@@ -16,7 +16,7 @@ struct AboutView: View {
                 Section {
                     LabeledContent("Spyglass", value: appVersion)
                     LabeledContent("Frigate", value: frigateVersion ?? "–")
-                    LabeledContent("Server", value: client.server.displayName)
+                    LabeledContent("Server", value: client.server.address)
                 }
                 Section("Privacy") {
                     Text("""

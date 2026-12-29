@@ -16,7 +16,7 @@ struct CamerasView: View {
     @State private var sheet: SheetKind?
     @State private var columnVisibility = NavigationSplitViewVisibility.detailOnly
     @State private var compactColumn = NavigationSplitViewColumn.detail
-    @State private var confirmsDisconnect = false
+    @State private var confirmsRemoval = false
     @State private var path: [Camera] = []
     @State private var session: LiveSession?
     @Namespace private var transition
@@ -24,11 +24,12 @@ struct CamerasView: View {
     private static let spacing: CGFloat = 10
 
     private enum SheetKind: Identifiable {
-        case layout(WallLayout), connection, about
+        case layout(WallLayout), connection, newServer, about
         var id: String {
             switch self {
             case .layout(let layout): layout.id.uuidString
             case .connection: "connection"
+            case .newServer: "newServer"
             case .about: "about"
             }
         }
@@ -51,6 +52,7 @@ struct CamerasView: View {
                     columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn
                 ) {
                     CameraSidebar(
+                        title: model.servers.count > 1 ? client.server.displayName : "Spyglass",
                         layouts: layouts, cameras: cameras, selection: sidebarSelection,
                         onSelect: select,
                         onEdit: { sheet = .layout($0) }, onNew: newLayout
@@ -68,18 +70,21 @@ struct CamerasView: View {
             case .layout(let layout):
                 LayoutEditor(cameras: cameras, layouts: layouts, layout: layout)
             case .connection:
-                SetupView(editing: client.server)
+                SetupView(purpose: .editing(client.server))
+                    .presentationDragIndicator(.visible)
+            case .newServer:
+                SetupView(purpose: .another)
                     .presentationDragIndicator(.visible)
             case .about:
                 AboutView(client: client)
             }
         }
         .confirmationDialog(
-            isDemo ? "Leave the demo?" : "Disconnect from \(client.server.displayName)?",
-            isPresented: $confirmsDisconnect,
+            isDemo ? "Leave the demo?" : "Remove \(client.server.displayName)?",
+            isPresented: $confirmsRemoval,
             titleVisibility: .visible
         ) {
-            Button(isDemo ? "Leave Demo" : "Disconnect", role: .destructive) { model.disconnect() }
+            Button(isDemo ? "Leave Demo" : "Remove Server", role: .destructive) { model.removeCurrent() }
         } message: {
             Text(isDemo
                 ? "You can then connect to your own Frigate server."
@@ -237,15 +242,28 @@ struct CamerasView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu("Server", systemImage: "server.rack") {
-                Section(client.server.displayName) {
+                if model.servers.count > 1 {
+                    Picker("Switch Server", selection: Binding(
+                        get: { client.server.id },
+                        set: { id in
+                            guard id != client.server.id else { return }
+                            if let server = model.servers.first(where: { $0.id == id }) { model.show(server) }
+                        }
+                    )) {
+                        ForEach(model.servers) { Text($0.displayName).tag($0.id) }
+                    }
+                    .pickerStyle(.inline)
+                }
+                Section(model.servers.count > 1 ? "" : client.server.displayName) {
                     Button("Reload Cameras", systemImage: "arrow.clockwise") {
                         Task { await load() }
                     }
                     if !isDemo {
                         Button("Edit Connection", systemImage: "network") { sheet = .connection }
                     }
-                    Button(isDemo ? "Leave Demo" : "Disconnect", systemImage: "xmark.circle", role: .destructive) {
-                        confirmsDisconnect = true
+                    Button("Add Server", systemImage: "plus") { sheet = .newServer }
+                    Button(isDemo ? "Leave Demo" : "Remove Server", systemImage: "trash", role: .destructive) {
+                        confirmsRemoval = true
                     }
                 }
                 Button("About Spyglass", systemImage: "info.circle") { sheet = .about }

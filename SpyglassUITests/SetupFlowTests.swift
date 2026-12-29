@@ -329,6 +329,70 @@ final class SetupFlowTests: XCTestCase {
         leaveDemo(app)
     }
 
+    /// Adds a real server beside the demo, goes back and forth, then removes it.
+    func testSwitchesServers() throws {
+        guard let host = ProcessInfo.processInfo.environment["SPYGLASS_SERVER"] else {
+            throw XCTSkip("No server given")
+        }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let demo = app.buttons["setup.demo"]
+        while !demo.waitForExistence(timeout: 5) { leave(app) }
+        demo.tap()
+        let garden = app.descendants(matching: .any)["camera.garden"]
+        waitFor("Live", garden)
+
+        app.buttons["Server"].firstMatch.tap()
+        app.buttons["Add Server"].tap()
+        let name = app.textFields["setup.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Real")
+        app.textFields["setup.address"].tap()
+        app.textFields["setup.address"].typeText(host)
+        show("m1-add")
+        app.buttons["setup.connect"].tap()
+        XCTAssertTrue(garden.waitForNonExistence(timeout: 20))
+        let tiles = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'camera.'"))
+        waitFor("Live", tiles.firstMatch)
+
+        app.buttons["Server"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Demo"].waitForExistence(timeout: 5))
+        app.buttons["Demo"].tap()
+        waitFor("Live", garden)
+        app.buttons["Server"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        show("m2-menu")
+        app.buttons["Real"].tap()
+        XCTAssertTrue(garden.waitForNonExistence(timeout: 10))
+
+        // A new name is saved without needing the server.
+        app.buttons["Server"].firstMatch.tap()
+        app.buttons["Edit Connection"].tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("ly")
+        XCTAssertEqual(app.buttons["setup.connect"].label, "Save")
+        app.buttons["setup.connect"].tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+
+        app.terminate()
+        app.launch()
+        waitFor("Live", tiles.firstMatch)
+        XCTAssertFalse(garden.exists)
+        app.buttons["Server"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Really"].waitForExistence(timeout: 5))
+        app.buttons["Demo"].tap()
+        waitFor("Live", garden)
+        leave(app)
+        XCTAssertTrue(garden.waitForNonExistence(timeout: 10))
+        waitFor("Live", tiles.firstMatch)
+        leave(app)
+        XCTAssertTrue(demo.waitForExistence(timeout: 5))
+    }
+
     /// Takes the App Store pictures, all of the demo's drawn cameras. `Tools/store-images.sh` runs it.
     func testStorePictures() throws {
         guard let zone = ProcessInfo.processInfo.environment["SPYGLASS_STORE_ZONE"] else {
@@ -405,10 +469,10 @@ final class SetupFlowTests: XCTestCase {
 
     private func leave(_ app: XCUIApplication) {
         app.buttons["Server"].firstMatch.tap()
-        let names = NSPredicate(format: "label IN {'Leave Demo', 'Disconnect'}")
+        let names = NSPredicate(format: "label IN {'Leave Demo', 'Remove Server'}")
         app.buttons.matching(names).firstMatch.tap()
         XCTAssertTrue(app.staticTexts.matching(
-            NSPredicate(format: "label == 'Leave the demo?' OR label BEGINSWITH 'Disconnect from'")
+            NSPredicate(format: "label == 'Leave the demo?' OR label BEGINSWITH 'Remove '")
         ).firstMatch.waitForExistence(timeout: 5))
         app.buttons.matching(names).allElementsBoundByIndex.last { $0.isHittable }?.tap()
     }

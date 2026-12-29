@@ -23,6 +23,7 @@
 > LIVE
 > • Watch several cameras at once, with sound
 > • Save layouts with the cameras you want, in the order you want
+> • Save more than one Frigate server and switch between them
 > • Talk through cameras that have a speaker
 > • Keep watching in Picture in Picture while you use other apps
 > • Keep listening with your device locked

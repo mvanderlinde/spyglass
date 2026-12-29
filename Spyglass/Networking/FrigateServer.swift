@@ -1,11 +1,16 @@
 import Foundation
 
 /// Where a Frigate server lives. Passwords are kept separately, in the Keychain.
-struct FrigateServer: Codable, Equatable, Sendable {
+struct FrigateServer: Codable, Equatable, Identifiable, Sendable {
+    /// What the user calls it, if anything.
+    var name: String?
     var baseURL: URL
     var username: String?
     /// SHA-256 of a certificate the user chose to trust, for self-signed servers.
     var trustedFingerprint: String?
+
+    /// Layouts, alarms and passwords are saved under this too.
+    var id: String { baseURL.absoluteString }
 
     /// Made-up cameras, for screenshots and testing. Released versions don't include them.
     var isDemo: Bool {
@@ -61,9 +66,14 @@ struct FrigateServer: Codable, Equatable, Sendable {
         }
     }
 
-    /// Short form for display, such as `frigate:5000`.
+    /// Its name, or else its address.
     var displayName: String {
-        if isDemo { return "Demo" }
+        if let name, !name.isEmpty { return name }
+        return isDemo ? "Demo" : address
+    }
+
+    /// Short form for display, such as `frigate:5000`.
+    var address: String {
         let host = baseURL.host() ?? baseURL.absoluteString
         return baseURL.port.map { "\(host):\($0)" } ?? host
     }

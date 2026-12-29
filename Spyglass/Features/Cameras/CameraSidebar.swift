@@ -10,6 +10,7 @@ enum SidebarItem: Hashable {
 /// These are buttons, not a list selection, because changing a sidebar's selection makes
 /// iPadOS close whatever is open beside it.
 struct CameraSidebar: View {
+    let title: String
     let layouts: WallLayouts
     let cameras: [Camera]
     let selection: SidebarItem?
@@ -36,7 +37,7 @@ struct CameraSidebar: View {
                 }
             }
         }
-        .navigationTitle("Spyglass")
+        .navigationTitle(title)
         .toolbar {
             Button("New Layout", systemImage: "plus", action: onNew)
                 .disabled(cameras.isEmpty)

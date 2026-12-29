@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// Connects to a server, or changes how the current one is reached.
+/// Connects to a server, or changes how one is reached.
 struct SetupView: View {
-    /// Starts from these details when changing a connection.
-    var editing: FrigateServer?
+    enum Purpose: Equatable { case first, another, editing(FrigateServer) }
+
+    var purpose = Purpose.first
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var name = ""
     @State private var address = ""
     @State private var username = ""
     @State private var password = ""
@@ -20,7 +22,24 @@ struct SetupView: View {
     @State private var pendingFingerprint: String?
     @FocusState private var focus: Field?
 
-    private enum Field { case address, username, password }
+    private enum Field { case name, address, username, password }
+
+    private var editing: FrigateServer? {
+        if case .editing(let server) = purpose { server } else { nil }
+    }
+
+    private var chosenName: String? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+
+    /// Nothing needs checking with the server, which may not even be reachable from here.
+    private var changesOnlyName: Bool {
+        guard let editing else { return false }
+        return chosenName != editing.name && address == editing.baseURL.absoluteString
+            && (needsLogin ? username : nil) == editing.username
+            && (!needsLogin || password == model.password(for: editing) ?? "")
+    }
 
     var body: some View {
         ScrollView {
@@ -43,7 +62,7 @@ struct SetupView: View {
                     }
                 }
                 connectButton
-                if editing == nil {
+                if purpose == .first {
                     #if DEBUG
                     VStack(spacing: 6) {
                         Button("Try the Demo") { model.startDemo() }
@@ -105,14 +124,32 @@ struct SetupView: View {
                 .accessibilityHidden(true)
             Text("Spyglass")
                 .font(.largeTitle.bold())
-            Text(editing == nil ? "Connect to your Frigate server" : "Edit your connection")
+            Text(subtitle)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
     }
 
+    private var subtitle: String {
+        switch purpose {
+        case .first: "Connect to your Frigate server"
+        case .another: "Add another Frigate server"
+        case .editing: "Edit your connection"
+        }
+    }
+
     private var fields: some View {
         VStack(spacing: 0) {
+            if purpose != .first {
+                TextField("Name, such as Home (optional)", text: $name)
+                    .textInputAutocapitalization(.words)
+                    .focused($focus, equals: .name)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .address }
+                    .accessibilityIdentifier("setup.name")
+                    .padding()
+                Divider()
+            }
             TextField("Address, such as frigate.local", text: $address)
                 .keyboardType(.URL)
                 .textContentType(.URL)
@@ -151,7 +188,7 @@ struct SetupView: View {
     private var connectButton: some View {
         Button { connect() } label: {
             ZStack {
-                Text("Connect").opacity(isConnecting ? 0 : 1)
+                Text(changesOnlyName ? "Save" : "Connect").opacity(isConnecting ? 0 : 1)
                 if isConnecting { ProgressView() }
             }
             .font(.headline)
@@ -166,9 +203,10 @@ struct SetupView: View {
 
     private func fillIn() {
         guard let editing, address.isEmpty else { return }
+        name = editing.name ?? ""
         address = editing.baseURL.absoluteString
         username = editing.username ?? ""
-        password = model.savedPassword ?? ""
+        password = model.password(for: editing) ?? ""
         needsLogin = editing.username != nil
     }
 
@@ -180,6 +218,10 @@ struct SetupView: View {
 
     private func connect(trusting fingerprint: String? = nil) {
         guard !isConnecting else { return }
+        if changesOnlyName, let editing {
+            model.rename(editing, to: chosenName)
+            return dismiss()
+        }
         guard let url = FrigateServer.parseAddress(address) else {
             error = nil
             errorMessage = "That address doesn't look right. Try something like 192.168.1.10."
@@ -190,6 +232,7 @@ struct SetupView: View {
         errorMessage = nil
         isConnecting = true
         let server = FrigateServer(
+            name: chosenName,
             baseURL: url,
             username: needsLogin ? username : nil,
             trustedFingerprint: fingerprint ?? editing?.trustedFingerprint
@@ -197,8 +240,8 @@ struct SetupView: View {
         Task {
             defer { isConnecting = false }
             do {
-                try await model.connect(to: server, password: needsLogin ? password : nil)
-                if editing != nil { dismiss() }
+                try await model.connect(to: server, password: needsLogin ? password : nil, replacing: editing)
+                if purpose != .first { dismiss() }
             } catch FrigateError.untrustedCertificate(let fingerprint) {
                 pendingFingerprint = fingerprint
             } catch {

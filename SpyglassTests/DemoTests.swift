@@ -15,7 +15,7 @@ struct DemoTests {
         #expect(model.client?.server.isDemo == true)
         #expect(model.client?.server.displayName == "Demo")
         #expect(AppModel(defaults: defaults).client?.server == DemoServer.server)
-        model.disconnect()
+        model.removeCurrent()
         #expect(AppModel(defaults: defaults).client == nil)
     }
 
@@ -41,7 +41,7 @@ struct DemoTests {
         player.start()
         defer { player.stop() }
         let deadline = ContinuousClock.now + .seconds(10)
-        var packets = 0, last = CMTime.zero
+        var packets = 0, last = CMTime.negativeInfinity
         let connection = try await LiveConnection.open(from: client, stream: camera.id)
         let opened = ContinuousClock.now
         var began = opened
