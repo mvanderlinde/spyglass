@@ -278,6 +278,57 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertTrue(demo.waitForExistence(timeout: 5))
     }
 
+    /// The window opens only when asked, on the part of the picture that was zoomed in on.
+    func testPictureInPicture() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let demo = app.buttons["setup.demo"]
+        if !demo.waitForExistence(timeout: 5) { leave(app) }
+        demo.tap()
+        let garden = app.descendants(matching: .any)["camera.garden"]
+        XCTAssertTrue(garden.waitForExistence(timeout: 10))
+        garden.tap()
+        let video = app.descendants(matching: .any)["live.video"]
+        waitFor("Live", video)
+        app.buttons["live.sound"].tap()
+        Thread.sleep(forTimeInterval: 2)
+
+        let window = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            .windows["Picture in Picture"]
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertFalse(window.exists)
+        show("p1-home-without-asking")
+        app.activate()
+        waitFor("Live", video)
+
+        let button = app.buttons["live.pip"]
+        guard button.isEnabled else {
+            leaveDemo(app)
+            throw XCTSkip("No picture-in-picture here")
+        }
+        video.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).doubleTap()
+        Thread.sleep(forTimeInterval: 2)
+        show("p2-zoomed")
+        button.tap()
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2)
+        show("p3-opened")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 4)
+        show("p4-home")
+        XCTAssertTrue(window.exists)
+        app.activate()
+        Thread.sleep(forTimeInterval: 0.7)
+        show("p5-returning")
+        Thread.sleep(forTimeInterval: 4)
+        show("p6-returned")
+        XCTAssertFalse(window.exists)
+        XCTAssertEqual(video.value as? String, "Live")
+        leaveDemo(app)
+    }
+
     /// Takes the App Store pictures, all of the demo's drawn cameras. `Tools/store-images.sh` runs it.
     func testStorePictures() throws {
         guard let zone = ProcessInfo.processInfo.environment["SPYGLASS_STORE_ZONE"] else {
@@ -341,6 +392,15 @@ final class SetupFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10))
         leave(app)
+    }
+
+    /// The next test may need a real server's settings.
+    private func leaveDemo(_ app: XCUIApplication) {
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Server"].firstMatch.waitForExistence(timeout: 10))
+        leave(app)
+        XCTAssertTrue(app.buttons["setup.demo"].waitForExistence(timeout: 5))
     }
 
     private func leave(_ app: XCUIApplication) {

@@ -4,33 +4,27 @@ import Observation
 /// Floats a recording above other apps.
 @MainActor @Observable
 final class PlaybackPictureInPicture: NSObject {
-    private(set) var isPossible = false
+    let isSupported = AVPictureInPictureController.isPictureInPictureSupported()
     private(set) var isActive = false
 
+    @ObservationIgnored private let layer: AVPlayerLayer
+    /// Only exists while the window is open, so that iOS can't open it unasked.
     @ObservationIgnored private var controller: AVPictureInPictureController?
-    @ObservationIgnored private var observation: NSKeyValueObservation?
 
     init(layer: AVPlayerLayer) {
+        self.layer = layer
         super.init()
-        guard AVPictureInPictureController.isPictureInPictureSupported(),
-              let controller = AVPictureInPictureController(playerLayer: layer) else { return }
-        controller.delegate = self
-        controller.canStartPictureInPictureAutomaticallyFromInline = true
-        observation = controller.observe(
-            \.isPictureInPicturePossible, options: [.initial, .new]
-        ) { [weak self] _, change in
-            let possible = change.newValue ?? false
-            Task { @MainActor in self?.isPossible = possible }
-        }
-        self.controller = controller
     }
 
     func toggle() {
-        guard let controller else { return }
-        if controller.isPictureInPictureActive {
-            controller.stopPictureInPicture()
-        } else {
-            controller.startPictureInPicture()
+        if isActive { return stop() }
+        guard controller == nil, let controller = AVPictureInPictureController(playerLayer: layer) else { return }
+        controller.delegate = self
+        self.controller = controller
+        Task {
+            if await !controller.start(until: { isActive || self.controller == nil }) {
+                self.controller = nil
+            }
         }
     }
 
@@ -46,10 +40,12 @@ extension PlaybackPictureInPicture: @preconcurrency AVPictureInPictureController
         _: AVPictureInPictureController, failedToStartPictureInPictureWithError _: any Error
     ) {
         isActive = false
+        controller = nil
     }
 
     func pictureInPictureControllerDidStopPictureInPicture(_: AVPictureInPictureController) {
         isActive = false
+        controller = nil
     }
 
     func pictureInPictureController(

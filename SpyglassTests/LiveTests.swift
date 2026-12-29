@@ -112,4 +112,15 @@ struct ZoomTests {
         let zoomed = Zoom().scaled(to: 2, around: CGPoint(x: 300, y: 400), in: size)
         #expect(zoomed.offset == CGSize(width: -100, height: 0))
     }
+
+    @Test func findsThePartInView() {
+        #expect(Zoom().area(of: 2, in: size) == .wholePicture)
+        // A 400 by 200 picture in the middle of the screen.
+        #expect(Zoom(scale: 2).area(of: 2, in: size) == CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5))
+        let right = Zoom().scaled(to: 2, around: CGPoint(x: 400, y: 400), in: size)
+        #expect(right.area(of: 2, in: size) == CGRect(x: 0.5, y: 0.25, width: 0.5, height: 0.5))
+        // Past the picture's edge there's nothing to show.
+        let above = Zoom(scale: 2).moved(by: CGSize(width: 0, height: 9999), in: size)
+        #expect(above.area(of: 2, in: size).minY == 0)
+    }
 }

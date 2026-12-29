@@ -1,3 +1,4 @@
+import CoreGraphics
 import Observation
 
 /// The camera being watched. It outlives the camera screen so picture-in-picture
@@ -7,6 +8,8 @@ final class LiveSession {
     let player: LivePlayer
     let pictureInPicture: PictureInPicture
     let talk: Talk
+    /// The part of the picture the user has zoomed in on, from 0 to 1 each way.
+    @ObservationIgnored var zoomedArea = CGRect.wholePicture
     @ObservationIgnored private(set) var isOnScreen = false
     @ObservationIgnored private var isInBackground = false
     @ObservationIgnored private var pendingStop: Task<Void, Never>?
@@ -16,8 +19,16 @@ final class LiveSession {
         player = LivePlayer(camera: camera, stream: camera.liveStreams.first, client: client)
         pictureInPicture = PictureInPicture(player: player)
         talk = Talk(player: player, client: client)
-        pictureInPicture.onStart = { [weak self] in self?.player.isAudioOnly = false }
-        pictureInPicture.onStop = { [weak self] in self?.stopIfUnseen() }
+        pictureInPicture.onStart = { [weak self] in
+            guard let self else { return }
+            player.isAudioOnly = false
+            // Its window can't be zoomed, so it opens on whatever they were looking at.
+            player.crop = zoomedArea
+        }
+        pictureInPicture.onStop = { [weak self] in
+            self?.player.crop = .wholePicture
+            self?.stopIfUnseen()
+        }
         interruptions = AudioSession.onInterruptionEnded { [weak self] in
             self?.player.resumeAfterInterruption()
         }

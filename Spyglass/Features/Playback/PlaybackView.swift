@@ -119,7 +119,7 @@ struct PlaybackView: View {
                        playback.pictureInPicture.isActive ? "pip.exit" : "pip.enter") {
                     playback.pictureInPicture.toggle()
                 }
-                .disabled(!playback.pictureInPicture.isPossible)
+                .disabled(!playback.pictureInPicture.isSupported || playback.status != .ready)
             }
         }
         .padding(16)

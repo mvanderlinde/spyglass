@@ -3,6 +3,7 @@ import SwiftUI
 /// Pinch to zoom, drag to pan, and double-tap to jump in or out.
 struct ZoomableView<Content: View>: View {
     let onTap: () -> Void
+    var onZoom: (Zoom, CGSize) -> Void = { _, _ in }
     @ViewBuilder let content: Content
 
     @State private var zoom = Zoom()
@@ -28,6 +29,8 @@ struct ZoomableView<Content: View>: View {
                     base = zoom
                 }
                 .onTapGesture(perform: onTap)
+                .onChange(of: zoom, initial: true) { onZoom(zoom, geometry.size) }
+                .onChange(of: geometry.size) { onZoom(zoom, geometry.size) }
         }
         .clipped()
     }
@@ -81,6 +84,20 @@ struct Zoom: Equatable {
             width: offset.width + translation.width,
             height: offset.height + translation.height
         )).clamped(in: size)
+    }
+
+    /// The part of a picture that's in view, from 0 to 1 each way. It keeps the picture's shape.
+    func area(of aspectRatio: CGFloat, in size: CGSize) -> CGRect {
+        guard scale > 1, size.width > 0, size.height > 0 else { return .wholePicture }
+        let width = min(size.width, size.height * aspectRatio), height = width / aspectRatio
+        let length = 1 / scale
+        func start(_ offset: CGFloat, _ full: CGFloat) -> CGFloat {
+            min(max(0.5 - offset / (scale * full) - length / 2, 0), 1 - length)
+        }
+        return CGRect(
+            x: start(offset.width, width), y: start(offset.height, height),
+            width: length, height: length
+        )
     }
 
     private func clamped(in size: CGSize) -> Zoom {

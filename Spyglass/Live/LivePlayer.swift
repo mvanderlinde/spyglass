@@ -18,8 +18,20 @@ final class LiveVideoView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        displayLayer.frame = bounds
+        displayLayer.frame = videoFrame
         CATransaction.commit()
+    }
+
+    /// The part of the picture in the frames being shown. Keeps it where it belongs in the whole.
+    var crop = CGRect.wholePicture {
+        didSet { if crop != oldValue { setNeedsLayout() } }
+    }
+
+    private var videoFrame: CGRect {
+        CGRect(
+            x: crop.minX * bounds.width, y: crop.minY * bounds.height,
+            width: crop.width * bounds.width, height: crop.height * bounds.height
+        )
     }
 
     func replaceDisplayLayer() {
@@ -30,7 +42,7 @@ final class LiveVideoView: UIView {
 
     private func install(_ layer: AVSampleBufferDisplayLayer) {
         layer.videoGravity = .resizeAspect
-        layer.frame = bounds
+        layer.frame = videoFrame
         self.layer.addSublayer(layer)
     }
 }
@@ -52,6 +64,11 @@ final class LivePlayer {
     var isMuted = true {
         didSet { if isMuted != oldValue { applyMute() } }
     }
+
+    /// The part of the picture to play, from 0 to 1 each way. Changes at the next keyframe.
+    @ObservationIgnored var crop = CGRect.wholePicture
+    @ObservationIgnored private var currentCrop = CGRect.wholePicture
+    @ObservationIgnored private var cropper: VideoCropper?
 
     /// Plays sound without decoding video, for when the screen is locked.
     @ObservationIgnored var isAudioOnly = false {
@@ -179,6 +196,7 @@ final class LivePlayer {
         clock.isAudible = !isMuted
         timeline = LiveTimeline()
         hasKeyframe = false
+        if cropper != nil { cropper = makeCropper() }
         decoding = DecodeHealth()
         lastPacket = .now
         video.flush()
@@ -243,8 +261,16 @@ final class LivePlayer {
             if video.requiresFlushToResumeDecoding { waitForKeyframe() }
             guard hasKeyframe || packet.isKeyframe else { return }
             hasKeyframe = true
-            if packet.isKeyframe { decoding.noteKeyframe(at: .now) }
-            video.enqueue(try packet.buffer.moved(to: time))
+            if packet.isKeyframe {
+                decoding.noteKeyframe(at: .now)
+                if crop != currentCrop { changeCrop(at: time) }
+            }
+            let frame = try packet.buffer.moved(to: time)
+            if let cropper {
+                if !cropper.decode(frame) { restartCropper() }
+            } else {
+                video.enqueue(frame)
+            }
         } else {
             health.gotSound()
             timeline.note(audio: packet.time.seconds)
@@ -252,6 +278,29 @@ final class LivePlayer {
             updateClock(newest: packet.time.seconds)
             audio?.enqueue(packet.buffer)
         }
+    }
+
+    private func changeCrop(at time: Double) {
+        currentCrop = crop
+        cropper = crop == .wholePicture ? nil : makeCropper()
+        let wait = max(0, time - synchronizer.currentTime().seconds)
+        Task { [crop, view] in
+            try? await Task.sleep(for: .seconds(min(wait, 5)))
+            view.crop = crop
+        }
+    }
+
+    private func makeCropper() -> VideoCropper {
+        VideoCropper(area: currentCrop) { [weak self] frame in
+            // Late frames from a decoder that's been replaced are no use.
+            guard let self, cropper != nil, !isAudioOnly else { return }
+            video.enqueue(frame)
+        }
+    }
+
+    private func restartCropper() {
+        cropper = makeCropper()
+        hasKeyframe = false
     }
 
     /// Keeps the last picture up until video can restart cleanly.
@@ -371,4 +420,9 @@ private extension CMSampleBuffer {
             decodeTimeStamp: .invalid
         )])
     }
+}
+
+extension CGRect {
+    /// All of a picture, whatever its size.
+    static let wholePicture = CGRect(x: 0, y: 0, width: 1, height: 1)
 }

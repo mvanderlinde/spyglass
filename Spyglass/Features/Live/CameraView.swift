@@ -19,7 +19,10 @@ struct CameraView: View {
     private var hasLiveVideo: Bool { !camera.liveStreams.isEmpty }
 
     var body: some View {
-        ZoomableView(onTap: { withAnimation(.smooth) { showsControls.toggle() } }) {
+        ZoomableView(
+            onTap: { withAnimation(.smooth) { showsControls.toggle() } },
+            onZoom: { session.zoomedArea = $0.area(of: camera.aspectRatio, in: $1) }
+        ) {
             ZStack {
                 if let poster {
                     Image(uiImage: poster).resizable().scaledToFit()
@@ -125,7 +128,8 @@ struct CameraView: View {
                             symbol: session.pictureInPicture.isActive ? "pip.exit" : "pip.enter",
                             isOn: session.pictureInPicture.isActive
                         ) { session.pictureInPicture.toggle() }
-                            .disabled(!session.pictureInPicture.isPossible)
+                            .disabled(!session.pictureInPicture.isSupported
+                                || player.state != .live && !session.pictureInPicture.isActive)
                             .accessibilityIdentifier("live.pip")
                         ControlButton(
                             title: alarm.isOn ? "Alarm, On" : "Alarm, Off",
